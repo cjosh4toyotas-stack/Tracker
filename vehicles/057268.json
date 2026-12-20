@@ -2,8 +2,9 @@
  "code": "057268",
  "vehicle": "2026 RAV4 Plug-In Hybrid XSE",
  "color": "Black",
+ "vin": "JTM7ERAVXTJ057268",
  "eta": "",
- "updated": "2026-12-20T18:24:53.965Z",
+ "updated": "2026-12-20T19:20:20.891Z",
  "stops": [
   {
    "label": "Origin",
@@ -3108,7 +3109,7 @@
    "place": "Iowa City, IA",
    "lat": 41.6465,
    "lng": -91.5635,
-   "mode": "rail",
+   "mode": "truck",
    "status": "upcoming",
    "date": "",
    "note": ""
