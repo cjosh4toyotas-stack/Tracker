@@ -37,7 +37,7 @@ h1{font-size:clamp(26px,4.2vw,42px);line-height:1.08;margin:6px 0 4px;font-weigh
 .step{display:grid;grid-template-columns:34px 1fr auto;gap:14px;align-items:start;padding:14px 0;position:relative;cursor:pointer}
 .step+.step{border-top:1px solid var(--line)}
 .dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#22222a;color:var(--muted)}
-.step.done .dot{background:rgba(235,10,30,.18);color:#ff4757}
+.step.done .dot{background:var(--red);color:#fff}
 .step.here .dot{background:var(--red);color:#fff;box-shadow:0 0 0 5px rgba(235,10,30,.25)}
 .step b{display:block;font-size:16px}
 .step .pl{color:var(--muted);font-size:14px;margin-top:2px}

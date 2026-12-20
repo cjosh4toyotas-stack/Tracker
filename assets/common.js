@@ -87,7 +87,8 @@ window.VT = (function () {
     rail: '<path d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3l2 3h-2l-2-3H9l-2 3H5l2-3a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zm1 3v5h10V6zm1 8a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm8 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>',
     truck: '<path d="M2 6h12v9h1V9h4l3 4v4h-2a2.5 2.5 0 0 1-5 0H9a2.5 2.5 0 0 1-5 0H2zm15 5v2h3l-1.5-2zM6.5 16.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm10 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>',
     ship: '<path d="M4 15l8-11 8 11zm-2 2h20l-2 4H4z"/>',
-    dealer: '<path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>'
+    dealer: '<path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
+    check: '<path d="M9.5 16.6 4.9 12l-1.8 1.8 6.4 6.4L21 8.7l-1.8-1.8z"/>'
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">${ICONS[k] || ICONS.rail}</svg>`;
 
@@ -110,10 +111,10 @@ window.VT = (function () {
     stops.forEach((s, i) => {
       const last = i === stops.length - 1;
       const state = i < cur ? 'done' : i === cur ? 'here' : 'next';
-      const kind = last ? 'dealer' : (s.mode || 'rail');
+      const kind = last ? 'dealer' : state === 'done' ? 'check' : (s.mode || 'rail');
       const html = i === 0
         ? `<div class="vt-pin vt-origin" style="width:40px;height:40px;padding:0;background:#EB0A1E;border:2px solid #fff;border-radius:50%;overflow:hidden"><img src="assets/toyota-logo.png" alt="Toyota" width="36" height="36" style="width:36px;height:36px;display:block">${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`
-        : `<div class="vt-pin vt-${state}${last ? ' vt-dest' : ''}">${svg(kind)}${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`;
+        : `<div class="vt-pin vt-${state}${last ? ' vt-dest' : ''}"${state === 'done' && !last ? ' style="background:#EB0A1E;border-color:#fff;color:#fff;width:28px;height:28px;margin:3px"' : ''}>${svg(kind)}${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`;
       const m = L.marker([s.lat, s.lng], {
         icon: L.divIcon({ html, className: '', iconSize: i === 0 ? [40, 40] : [34, 34], iconAnchor: i === 0 ? [20, 20] : [17, 17] }),
         zIndexOffset: state === 'here' ? 1000 : last ? 500 : 0
