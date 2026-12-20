@@ -4,7 +4,7 @@
  "color": "Black",
  "stock": "",
  "eta": "",
- "updated": "2026-12-20T04:34:46.477Z",
+ "updated": "2026-12-20T04:44:47.291Z",
  "stops": [
   {
    "label": "Origin",
@@ -29,7 +29,7 @@
    "rr": "",
    "date": "2026-12-19",
    "note": "",
-   "status": "current",
+   "status": "done",
    "path": [
     [
      45.61,
@@ -1733,6 +1733,33 @@
     ]
    ],
    "miles": 623
+  },
+  {
+   "label": "In transit by rail",
+   "name": "Whitefish",
+   "place": "Whitefish, MT",
+   "lat": 48.4108,
+   "lng": -114.33462,
+   "mode": "rail",
+   "rr": "BNSF",
+   "date": "2026-12-19",
+   "note": "",
+   "status": "current",
+   "path": [
+    [
+     48.4108,
+     -114.33462
+    ],
+    [
+     48.41344,
+     -114.33239
+    ],
+    [
+     48.4108,
+     -114.33462
+    ]
+   ],
+   "miles": 0
   },
   {
    "label": "Arriving at McGrath Toyota",
