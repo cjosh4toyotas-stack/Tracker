@@ -99,12 +99,13 @@ window.VT = (function () {
     return { satellite: L.layerGroup([sat, labels]), dark: street, rail };
   }
 
+  // Icons drawn to match Toyota's vehicle-status iconography.
   const ICONS = {
-    plant: '<path d="M3 21V10l5 3V10l5 3V6l8 4v11z"/>',
-    rail: '<path d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3l2 3h-2l-2-3H9l-2 3H5l2-3a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zm1 3v5h10V6zm1 8a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm8 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>',
-    truck: '<path d="M2 6h12v9h1V9h4l3 4v4h-2a2.5 2.5 0 0 1-5 0H9a2.5 2.5 0 0 1-5 0H2zm15 5v2h3l-1.5-2zM6.5 16.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm10 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>',
+    plant: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 20V10.5h2.5V7a2 2 0 0 1 2-2h3"/><path d="M11 5v-.5"/><path d="M3.5 20h17V11l-6 2.2V11l-6 2.2V10.5H6"/><path d="M10 20v-3.5h2.5V20"/></g>',
+    rail: '<path fill-rule="evenodd" d="M2 5.6h14.9l4.6 4.6v5.6H2v-4.6h5.2v2h12V11.6h-6.6V7.8H2z M14.6 7.8v1.8h4.4l-1.8-1.8z"/><rect x="2" y="17.6" width="19.5" height="2"/>',
+    truck: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5.5h10.5v9.5H3z"/><path d="M13.5 9h4l3.5 3.8V15h-7.5"/></g><circle cx="6.5" cy="16.5" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="16.5" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6.5" cy="16.5" r=".8"/><circle cx="17.5" cy="16.5" r=".8"/>',
     ship: '<path d="M4 15l8-11 8 11zm-2 2h20l-2 4H4z"/>',
-    dealer: '<path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
+    dealer: '<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3.5h14v10L12 20.5 5 13.5z"/><path d="M8.6 11.6l2.6 2.6 4.8-4.8"/></g>',
     check: '<path d="M9.5 16.6 4.9 12l-1.8 1.8 6.4 6.4L21 8.7l-1.8-1.8z"/>'
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">${ICONS[k] || ICONS.rail}</svg>`;
