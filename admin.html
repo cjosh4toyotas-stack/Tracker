@@ -8,32 +8,39 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 <style>
-.grid{display:grid;grid-template-columns:400px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
-.card h3{margin:0 0 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px;font-weight:600}
-input,select,textarea{width:100%;font:15px var(--font);color:#fff;background:#0d0d11;border:1px solid var(--line);border-radius:9px;padding:9px 10px}
-textarea{min-height:52px;resize:vertical}
+.grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 4px;font-size:16px}
+.card p.hint{margin:0 0 10px;color:var(--muted);font-size:13px}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;margin-right:8px;vertical-align:1px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+input,select{width:100%;font:16px var(--font);color:#fff;background:#0d0d11;border:1px solid var(--line);border-radius:10px;padding:11px 12px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btn{font:700 14px var(--font);color:#fff;background:#24242c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.inl{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.btn{font:700 15px var(--font);color:#fff;background:#24242c;border:1px solid var(--line);border-radius:10px;padding:11px 14px;cursor:pointer;white-space:nowrap}
 .btn.red{background:var(--red);border-color:var(--red)}
-.btn.sm{padding:6px 9px;font-size:12px}
+.btn.green{background:#1f8f4e;border-color:#1f8f4e}
+.btn.sm{padding:6px 10px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #list button{display:block;width:100%;text-align:left;margin:4px 0}
 #list button.on{border-color:var(--red)}
-.results{margin-top:6px}
-.results button{display:block;width:100%;text-align:left;margin:3px 0;font-weight:500}
-.stop{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:#101015}
-.stop.cur{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
-.stop .hd{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.stop .hd b{font-size:14px}
-.stop .hd small{color:var(--muted)}
+.set{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0d0d11;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.set b{font-size:15px}.set small{color:var(--muted);display:block;font-size:12px;margin-top:2px}
+.hist{margin:0;padding:0;list-style:none}
+.hist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.hist li:first-child{border-top:0}
+.hist li small{color:var(--muted)}
+.hist li.cur b{color:#ff4757}
+.x{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px}
+.x:hover{color:#fff}
 #amap{height:calc(100vh - 140px);min-height:420px;border-radius:14px;border:1px solid var(--line)}
-.status{font-size:13px;color:var(--muted);margin-top:8px;min-height:18px}
+.status{font-size:13.5px;color:var(--muted);margin-top:8px;min-height:18px}
 .status.ok{color:var(--green)}.status.err{color:#ff6b6b}
-.link{word-break:break-all;font-size:13px;color:#fff;background:#0d0d11;border:1px dashed var(--line);border-radius:9px;padding:8px;margin-top:8px}
+.linkbox{display:flex;gap:8px;align-items:center;margin-top:8px}
+.linkbox code{flex:1;word-break:break-all;font-size:13px;background:#0d0d11;border:1px dashed var(--line);border-radius:9px;padding:9px}
 details summary{cursor:pointer;color:var(--muted);font-size:13px}
 @media (max-width:900px){.grid{grid-template-columns:1fr}#amap{height:50vh}}
 </style>
@@ -47,14 +54,14 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 <div class="grid">
   <div>
     <div class="card">
-      <h3>Trackings</h3>
+      <h3>Vehicles</h3>
       <div id="list"></div>
-      <div class="btns"><button class="btn red" id="new">+ New tracking</button><button class="btn" id="refresh">Load from GitHub</button></div>
+      <div class="btns"><button class="btn red" id="new">+ New vehicle</button><button class="btn" id="refresh">Load from GitHub</button></div>
     </div>
 
     <div id="editor" style="display:none">
       <div class="card">
-        <h3>Vehicle &middot; <span id="code"></span></h3>
+        <h3><span class="num">1</span>Vehicle</h3>
         <label>Vehicle</label><input id="vehicle" placeholder="2027 RAV4 Limited AWD">
         <div class="row">
           <div><label>Color</label><input id="color" placeholder="Storm Cloud"></div>
@@ -64,45 +71,36 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       </div>
 
       <div class="card">
-        <h3>Add a location update</h3>
-        <label>Status</label>
-        <input id="nLabel" list="labels" placeholder="In transit by rail">
-        <datalist id="labels">
-          <option>Built at the plant</option><option>Departed plant by rail</option><option>In transit by rail</option>
-          <option>Arrived at rail ramp</option><option>Arrived at port</option><option>Departed port</option>
-          <option>Loaded on truck for delivery</option><option>Arrived at McGrath Toyota</option>
-        </datalist>
-        <label>Location (city, rail yard, or pick a preset)</label>
-        <input id="nSearch" placeholder="e.g. Kansas City, KS">
-        <select id="nPreset"><option value="">Presets: plants, ports, McGrath&hellip;</option></select>
-        <div class="results" id="results"></div>
+        <h3><span class="num">2</span>Where it started</h3>
+        <p class="hint">The plant or port it left from.</p>
+        <div id="originSet"></div>
+        <div id="originForm">
+          <div class="inl"><input id="originIn" placeholder="Portland, OR"><button class="btn red" id="originBtn">Set origin</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span class="num">3</span>Where it is now</h3>
+        <p class="hint">Enter the latest location from Toyota's system. The route follows the rail lines automatically.</p>
+        <label>Location</label><input id="nowIn" placeholder="Whitefish, MT">
         <div class="row">
-          <div><label>How it got there</label><select id="nMode"><option value="rail">Rail</option><option value="truck">Truck</option><option value="ship">Ship</option><option value="plant">Plant (start)</option></select></div>
-          <div><label>Date</label><input id="nDate" type="date"></div>
+          <div><label>Date</label><input id="nowDate" type="date"></div>
+          <div><label>Railroad (optional)</label><select id="nowRR"></select></div>
         </div>
-        <label>Railroad (optional, keeps the route on their track)</label><select id="nRR"></select>
-        <label>Note for client (optional)</label><input id="nNote">
-        <div class="status" id="pick"></div>
-        <div class="btns"><button class="btn red" id="addStop">Add as latest location</button></div>
+        <div class="btns"><button class="btn red" id="nowBtn">Update location</button><button class="btn green" id="arrivedBtn">Arrived at McGrath</button></div>
+        <div class="status" id="msg"></div>
       </div>
 
       <div class="card">
-        <h3>Route</h3>
-        <div class="status" id="routeStatus"></div>
-        <div id="stops"></div>
-        <div class="btns"><button class="btn sm" id="rebuild">Rebuild rail routes</button></div>
+        <h3>Trip history</h3>
+        <ul class="hist" id="hist"></ul>
       </div>
 
       <div class="card">
-        <h3>Publish</h3>
-        <div class="btns">
-          <button class="btn red" id="publish">Publish to GitHub</button>
-          <button class="btn" id="download">Download JSON</button>
-          <button class="btn" id="copy">Copy client link</button>
-          <button class="btn" id="del">Delete</button>
-        </div>
-        <div class="link" id="link"></div>
+        <h3>Client link</h3>
+        <div class="linkbox"><code id="link"></code><button class="btn sm" id="copy">Copy</button></div>
         <div class="status" id="pubStatus"></div>
+        <div class="btns"><button class="btn sm" id="del">Delete this vehicle</button></div>
       </div>
     </div>
 
@@ -123,289 +121,233 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=4"></script>
-<script src="assets/railroute.js?v=4"></script>
+<script src="assets/common.js?v=5"></script>
+<script src="assets/railroute.js?v=5"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
 const STORE = 'vt-trackings';
+const DEST = VT.PRESETS[0];
 let all = JSON.parse(localStorage.getItem(STORE) || '{}');
-let cur = null, picked = null;
+let cur = null, busy = false;
+const today = () => new Date().toLocaleDateString('en-CA');
+function status(id, msg, cls = '') { $(id).textContent = msg; $(id).className = 'status ' + cls; }
 
-// ---------- GitHub settings ----------
+// ---------- GitHub ----------
 const gh = JSON.parse(localStorage.getItem('vt-gh') || '{}');
 if (!gh.owner && location.hostname.endsWith('github.io')) gh.owner = location.hostname.split('.')[0];
 if (!gh.repo && location.hostname.endsWith('github.io')) gh.repo = location.pathname.split('/').filter(Boolean)[0] || '';
 $('ghOwner').value = gh.owner || ''; $('ghRepo').value = gh.repo || ''; $('ghBranch').value = gh.branch || 'main'; $('ghToken').value = gh.token || '';
 if (!gh.token) $('setup').open = true;
+const api = (path, opt = {}) => fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}${path ? '/' + path : ''}`, {
+  ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${gh.token}`, ...(opt.headers || {}) }
+});
 $('saveGh').onclick = async () => {
   Object.assign(gh, { owner: $('ghOwner').value.trim(), repo: $('ghRepo').value.trim(), branch: $('ghBranch').value.trim() || 'main', token: $('ghToken').value.trim() });
   localStorage.setItem('vt-gh', JSON.stringify(gh));
   status('ghStatus', 'Saved. Checking the token…');
   try {
-    const r = await api('');
-    const j = await r.json();
+    const r = await api(''); const j = await r.json();
     if (!r.ok) throw new Error(j.message || r.status);
     if (j.permissions && !j.permissions.push) throw new Error('token can read but not write. Set Contents to Read and write.');
     status('ghStatus', `Saved and connected to ${j.full_name}.`, 'ok');
   } catch (e) { status('ghStatus', 'Saved, but GitHub rejected the token: ' + e.message, 'err'); }
 };
-const api = (path, opt = {}) => fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}${path ? '/' + path : ''}`, {
-  ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${gh.token}`, ...(opt.headers || {}) }
-});
 const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
 const unb64 = (s) => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
 
 // ---------- map ----------
-const map = L.map('amap', { worldCopyJump: true }).setView([39.5, -94], 4);
-const layers = VT.baseLayers();
-layers.satellite.addTo(map); layers.rail.addTo(map);
-let routeLayer = null, pickMarker = null;
-map.on('click', (e) => {
-  if (!cur) return;
-  setPick({ name: 'Dropped pin', place: `${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)}`, lat: e.latlng.lat, lng: e.latlng.lng });
-});
+const map = L.map('amap', { worldCopyJump: true }).setView([42, -100], 4);
+const layers = VT.baseLayers(); layers.satellite.addTo(map); layers.rail.addTo(map);
+let routeLayer = null;
+function drawMap() {
+  if (routeLayer) map.removeLayer(routeLayer);
+  routeLayer = VT.drawRoute(map, cur.stops); VT.fit(map, cur.stops);
+}
 
-// ---------- presets ----------
-let lastGroup = '';
-VT.PRESETS.forEach((p, i) => {
-  let og = [...$('nPreset').querySelectorAll('optgroup')].find((g) => g.label === p.group);
-  if (!og) { og = document.createElement('optgroup'); og.label = p.group; $('nPreset').appendChild(og); }
-  const o = document.createElement('option'); o.value = i; o.textContent = `${p.name} (${p.place})`; og.appendChild(o);
-});
-$('nPreset').onchange = () => { const p = VT.PRESETS[$('nPreset').value]; if (p) setPick({ ...p }); };
-
-// ---------- location search (OpenStreetMap Nominatim) ----------
-let tmr;
-$('nSearch').addEventListener('input', () => {
-  clearTimeout(tmr);
-  picked = null; $('pick').textContent = '';
-  const q = $('nSearch').value.trim();
-  if (q.length < 3) { $('results').innerHTML = ''; return; }
-  tmr = setTimeout(async () => {
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=us,ca,mx&q=${encodeURIComponent(q)}`);
-      const js = await r.json();
-      $('results').innerHTML = js.map((x, i) => `<button class="btn sm" data-i="${i}">${esc(x.display_name)}</button>`).join('') || '<div class="status">No matches</div>';
-      $('results').querySelectorAll('button').forEach((b) => b.onclick = () => {
-        const x = js[b.dataset.i]; const parts = x.display_name.split(',').map((s) => s.trim());
-        setPick({ name: parts[0], place: shortPlace(x), lat: +x.lat, lng: +x.lon });
-        $('results').innerHTML = '';
-      });
-    } catch (e) { $('results').innerHTML = '<div class="status err">Search unavailable. Click the map to drop a pin instead.</div>'; }
-  }, 450);
-});
-function shortPlace(x) {
+// ---------- lookup ----------
+const ST = { Alabama:'AL',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE',Florida:'FL',Georgia:'GA',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY',Ontario:'ON' };
+async function lookup(q) {
+  const preset = VT.PRESETS.find((p) => (p.place + ' ' + p.name).toLowerCase().includes(q.toLowerCase()) && q.length > 4 && /plant|port|tmm|mcgrath/i.test(q));
+  if (preset) return { ...preset };
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us,ca,mx&q=${encodeURIComponent(q)}`);
+  const x = (await r.json())[0];
+  if (!x) return null;
   const parts = x.display_name.split(',').map((s) => s.trim());
-  const st = { Iowa: 'IA', Illinois: 'IL', Missouri: 'MO', Kansas: 'KS', Nebraska: 'NE', Minnesota: 'MN', Wisconsin: 'WI', Indiana: 'IN', Kentucky: 'KY', Ohio: 'OH', Texas: 'TX', Oklahoma: 'OK', Arkansas: 'AR', Tennessee: 'TN', Mississippi: 'MS', Alabama: 'AL', Georgia: 'GA', Florida: 'FL', California: 'CA', Oregon: 'OR', Washington: 'WA', Colorado: 'CO', 'South Dakota': 'SD', 'North Dakota': 'ND', Michigan: 'MI', Louisiana: 'LA', Maryland: 'MD', Pennsylvania: 'PA', 'New Jersey': 'NJ', 'New York': 'NY', Arizona: 'AZ', 'New Mexico': 'NM', Utah: 'UT', Nevada: 'NV', Idaho: 'ID', Montana: 'MT', Wyoming: 'WY', Virginia: 'VA', 'North Carolina': 'NC', 'South Carolina': 'SC', 'West Virginia': 'WV' };
-  const state = parts.find((p) => st[p]);
-  return state ? `${parts[0]}, ${st[state]}` : parts.slice(0, 2).join(', ');
-}
-function setPick(p) {
-  picked = p;
-  $('nSearch').value = p.place || p.name;
-  $('pick').textContent = `Selected: ${p.name}${p.place && p.place !== p.name ? ' (' + p.place + ')' : ''}`;
-  $('pick').className = 'status ok';
-  if (pickMarker) map.removeLayer(pickMarker);
-  pickMarker = L.circleMarker([p.lat, p.lng], { radius: 10, color: '#2ecc71', weight: 3 }).addTo(map);
-  map.flyTo([p.lat, p.lng], 7, { duration: 0.8 });
+  const st = parts.find((p) => ST[p]);
+  const place = st ? `${parts[0]}, ${ST[st]}` : parts.slice(0, 2).join(', ');
+  return { name: parts[0], place, lat: +(+x.lat).toFixed(5), lng: +(+x.lon).toFixed(5) };
 }
 
-// ---------- trackings ----------
+// ---------- data model ----------
+// stops[0] = origin, stops[last] = McGrath. Everything between is a location update.
 function code() {
   const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = '';
   for (let i = 0; i < 6; i++) s += c[Math.floor(Math.random() * c.length)];
   return all[s] ? code() : s;
 }
-function save() { localStorage.setItem(STORE, JSON.stringify(all)); renderList(); }
-function renderList() {
-  const keys = Object.keys(all).sort((a, b) => (all[b].updated || '').localeCompare(all[a].updated || ''));
-  $('list').innerHTML = keys.map((k) => `<button class="btn ${cur && cur.code === k ? 'on' : ''}" data-k="${k}">${esc(all[k].vehicle || 'Untitled')} <small style="color:var(--muted)">${k}${all[k].stock ? ' · #' + esc(all[k].stock) : ''}</small></button>`).join('') || '<div class="status">No trackings yet.</div>';
-  $('list').querySelectorAll('button').forEach((b) => b.onclick = () => open(b.dataset.k));
-}
-function open(k) {
-  cur = all[k]; $('editor').style.display = '';
-  $('code').textContent = k;
-  ['vehicle', 'color', 'stock', 'eta'].forEach((f) => $(f).value = cur[f] || '');
-  $('link').textContent = clientLink();
-  renderStops(); renderList();
-}
-['vehicle', 'color', 'stock', 'eta'].forEach((f) => $(f).addEventListener('input', () => { if (!cur) return; cur[f] = $(f).value.trim(); touch(); }));
-function touch() { cur.updated = new Date().toISOString(); save(); }
-$('new').onclick = () => {
-  const k = code();
-  const dest = VT.PRESETS[0];
-  all[k] = { code: k, vehicle: '', color: '', stock: '', eta: '', updated: new Date().toISOString(),
-    stops: [{ label: 'Arriving at McGrath Toyota', name: dest.name, place: dest.place, lat: dest.lat, lng: dest.lng, mode: 'truck', status: 'upcoming', date: '', note: '' }] };
-  save(); open(k); $('vehicle').focus();
-};
+const destStop = () => ({ label: 'Arriving at McGrath Toyota', name: DEST.name, place: DEST.place, lat: DEST.lat, lng: DEST.lng, mode: 'rail', status: 'upcoming', date: '', note: '' });
+function hasOrigin() { return cur.stops.length > 1 && cur.stops[0].origin; }
+function setLatest(i) { cur.stops.forEach((s, j) => s.status = j < i ? 'done' : j === i ? 'current' : 'upcoming'); }
+function saveLocal() { cur.updated = new Date().toISOString(); localStorage.setItem(STORE, JSON.stringify(all)); renderList(); }
 
-// The last stop is always the destination. New updates are inserted before it.
-async function geocode(q) {
-  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us,ca,mx&q=${encodeURIComponent(q)}`);
-  const x = (await r.json())[0];
-  if (!x) return null;
-  return { name: x.display_name.split(',')[0].trim(), place: shortPlace(x), lat: +x.lat, lng: +x.lon };
-}
-$('nSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('addStop').click(); } });
-$('addStop').onclick = async () => {
-  if (!cur) return;
-  const typed = $('nSearch').value.trim();
-  if (!picked && typed) {
-    status('pick', `Finding ${typed}…`);
-    try { picked = await geocode(typed); } catch (e) { picked = null; }
-    if (!picked) return status('pick', `Couldn't find "${typed}". Try "City, ST" or click the map.`, 'err');
+async function routeLeg(i) {
+  const st = cur.stops, s = st[i];
+  delete s.path; delete s.miles;
+  if (i === 0 || s.mode !== 'rail') return;
+  const lbl = `${st[i - 1].place} to ${s.place}`;
+  try {
+    const r = await RailRoute.route(st[i - 1], s, s.rr, (m) => status('msg', `Mapping ${lbl} along the rail lines… ${m.replace(/^[^…]*…\s*/, '')}`));
+    s.path = r.path; s.miles = r.miles;
+  } catch (e) {
+    status('msg', `Couldn't follow the track for ${lbl}. Showing a straight line for that leg.`, 'err');
   }
-  if (!picked) return status('pick', 'Type a location, pick a preset, or click the map first.', 'err');
-  const s = { label: $('nLabel').value.trim() || 'In transit', name: picked.name, place: picked.place || picked.name, lat: +picked.lat.toFixed(5), lng: +picked.lng.toFixed(5),
-    mode: $('nMode').value, rr: $('nRR').value, date: $('nDate').value || new Date().toISOString().slice(0, 10), note: $('nNote').value.trim(), status: 'current' };
-  const dest = cur.stops[cur.stops.length - 1];
-  const isDest = VT.miles(s, dest) < 3;
-  if (isDest) { Object.assign(dest, { label: s.label, date: s.date, note: s.note, mode: s.mode }); setLatest(cur.stops.length - 1); }
-  else { cur.stops.splice(cur.stops.length - 1, 0, s); setLatest(cur.stops.length - 2); }
-  ['nLabel', 'nSearch', 'nNote'].forEach((f) => $(f).value = ''); $('nPreset').value = ''; picked = null;
-  if (pickMarker) map.removeLayer(pickMarker);
-  status('pick', 'Added. Publish when ready.', 'ok');
-  touch(); renderStops();
-  $('stops').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  fixRoutes();
-};
-function setLatest(i) {
-  cur.stops.forEach((s, j) => s.status = j < i ? 'done' : j === i ? 'current' : 'upcoming');
-}
-function renderStops() {
-  const ci = VT.currentIndex(cur.stops);
-  const lastI = cur.stops.length - 1;
-  $('stops').innerHTML = cur.stops.map((s, i) => `
-    <div class="stop ${s.status === 'current' ? 'cur' : ''}">
-      <div class="hd"><b>${i + 1}. ${esc(s.place)}</b><small>${i === lastI ? 'Destination' : VT.MODES[s.mode] || ''}${i > 0 && s.mode === 'rail' ? (s.path ? ` · ${(s.miles || 0).toLocaleString()} mi on track` : ' · not routed yet') : ''}</small></div>
-      ${i > 0 ? `<div class="row"><div><label>Got here by</label><select data-i="${i}" data-f="mode">${Object.entries(VT.MODES).map(([k, v]) => `<option value="${k}" ${s.mode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        <div><label>Railroad</label><select data-i="${i}" data-f="rr" ${s.mode !== 'rail' ? 'disabled' : ''}>${Object.entries(RailRoute.RAILROADS).map(([k, v]) => `<option value="${k}" ${(s.rr || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>` : ''}
-      <div class="row">
-        <div><label>Status</label><input data-i="${i}" data-f="label" list="labels" value="${esc(s.label)}"></div>
-        <div><label>Date</label><input data-i="${i}" data-f="date" type="date" value="${esc(s.date)}"></div>
-      </div>
-      <label>Note</label><input data-i="${i}" data-f="note" value="${esc(s.note)}">
-      <div class="btns">
-        <button class="btn sm ${s.status === 'current' ? 'red' : ''}" data-a="latest" data-i="${i}">${s.status === 'current' ? 'Latest' : 'Make latest'}</button>
-        ${i > 0 && i < lastI ? `<button class="btn sm" data-a="up" data-i="${i}">&uarr;</button>` : ''}
-        ${i < lastI - 1 ? `<button class="btn sm" data-a="down" data-i="${i}">&darr;</button>` : ''}
-        ${i < lastI ? `<button class="btn sm" data-a="rm" data-i="${i}">Remove</button>` : ''}
-      </div>
-    </div>`).join('');
-  $('stops').querySelectorAll('input').forEach((el) => el.addEventListener('input', () => { cur.stops[el.dataset.i][el.dataset.f] = el.value; touch(); drawMap(); }));
-  $('stops').querySelectorAll('select').forEach((el) => el.addEventListener('change', () => {
-    const st = cur.stops[el.dataset.i]; st[el.dataset.f] = el.value; delete st.path; delete st.miles;
-    touch(); renderStops(); fixRoutes();
-  }));
-  $('stops').querySelectorAll('button').forEach((b) => b.onclick = () => {
-    const i = +b.dataset.i, st = cur.stops;
-    if (b.dataset.a === 'latest') setLatest(i);
-    if (b.dataset.a === 'rm') { st.splice(i, 1); setLatest(Math.min(VT.currentIndex(st), st.length - 1)); }
-    if (b.dataset.a === 'up') [st[i - 1], st[i]] = [st[i], st[i - 1]];
-    if (b.dataset.a === 'down') [st[i + 1], st[i]] = [st[i], st[i + 1]];
-    if (b.dataset.a === 'up' || b.dataset.a === 'down') setLatest(VT.currentIndex(st));
-    touch(); renderStops(); fixRoutes();
-  });
-  drawMap();
-}
-function drawMap() {
-  if (routeLayer) map.removeLayer(routeLayer);
-  routeLayer = VT.drawRoute(map, cur.stops);
-  VT.fit(map, cur.stops);
 }
 
-// ---------- rail routing ----------
-Object.entries(RailRoute.RAILROADS).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v; $('nRR').appendChild(o); });
-let routing = null;
-const near = (p, s) => p && Math.abs(p[0] - s.lat) < 1e-3 && Math.abs(p[1] - s.lng) < 1e-3;
-function legOk(st, i) {
-  const s = st[i];
-  if (i === 0 || s.mode !== 'rail') return !s.path;
-  return s.path && near(s.path[0], st[i - 1]) && near(s.path[s.path.length - 1], s);
-}
-function fixRoutes(force) {
-  const t = cur;
-  const run = async () => {
-    if (routing) await routing.catch(() => {});
-    const st = t.stops;
-    for (let i = 0; i < st.length; i++) {
-      if (!force && legOk(st, i)) continue;
-      const s = st[i];
-      if (i === 0 || s.mode !== 'rail') { delete s.path; delete s.miles; continue; }
-      const lbl = `${st[i - 1].place} to ${s.place}`;
-      try {
-        const r = await RailRoute.route(st[i - 1], s, s.rr, (m) => cur === t && status('routeStatus', `${lbl}: ${m}`));
-        s.path = r.path; s.miles = r.miles;
-        if (cur === t) status('routeStatus', `Routed ${lbl} along the track, ${r.miles.toLocaleString()} miles.`, 'ok');
-      } catch (e) {
-        delete s.path; delete s.miles;
-        if (cur === t) status('routeStatus', `Couldn't route ${lbl} (${e.message}). Showing a straight line for that leg.`, 'err');
-      }
-      t.updated = new Date().toISOString(); localStorage.setItem(STORE, JSON.stringify(all));
-      if (cur === t) renderStops();
-    }
-  };
-  routing = run().finally(() => { routing = null; });
-  return routing;
-}
-$('rebuild').onclick = () => cur && fixRoutes(true);
-
-// ---------- publish ----------
-function clientLink() {
-  const base = location.href.replace(/admin\.html.*$/, '').replace(/[?#].*$/, '');
-  return `${base}?v=${cur.code}`;
-}
-function payload() {
-  const { code, vehicle, color, stock, eta, updated, stops } = cur;
-  return JSON.stringify({ code, vehicle, color, stock, eta, updated, stops }, null, 2);
-}
-function status(id, msg, cls = '') { $(id).textContent = msg; $(id).className = 'status ' + cls; }
-$('copy').onclick = async () => { await navigator.clipboard.writeText(clientLink()); status('pubStatus', 'Link copied.', 'ok'); };
-$('download').onclick = () => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([payload()], { type: 'application/json' }));
-  a.download = `${cur.code}.json`; a.click();
-  status('pubStatus', `Upload ${cur.code}.json into the vehicles folder of the repo.`, 'ok');
-};
-$('publish').onclick = async () => {
-  if (!gh.token || !gh.owner || !gh.repo) { $('setup').open = true; return status('pubStatus', 'Add your GitHub settings below first.', 'err'); }
-  if (routing) { status('pubStatus', 'Waiting for rail routing to finish…'); await routing; }
+async function commit(msg) {
+  saveLocal(); render();
+  if (!gh.token) { status('pubStatus', 'Saved in this browser. Add GitHub settings below to publish to the client page.', 'err'); return; }
   status('pubStatus', 'Publishing…');
   const path = `contents/vehicles/${cur.code}.json`;
+  const { code: c, vehicle, color, stock, eta, updated, stops } = cur;
+  const body = JSON.stringify({ code: c, vehicle, color, stock, eta, updated, stops }, null, 1);
   try {
-    let sha;
-    const g = await api(`${path}?ref=${gh.branch}`);
-    if (g.ok) sha = (await g.json()).sha;
-    const r = await api(path, { method: 'PUT', body: JSON.stringify({ message: `Update tracking ${cur.code}`, content: b64(payload()), branch: gh.branch, ...(sha ? { sha } : {}) }) });
+    let sha; const g = await api(`${path}?ref=${gh.branch}`); if (g.ok) sha = (await g.json()).sha;
+    const r = await api(path, { method: 'PUT', body: JSON.stringify({ message: msg || `Update ${cur.code}`, content: b64(body), branch: gh.branch, ...(sha ? { sha } : {}) }) });
     if (!r.ok) throw new Error((await r.json()).message || r.status);
     status('pubStatus', 'Published. The client page updates in about a minute.', 'ok');
   } catch (e) { status('pubStatus', 'Publish failed: ' + e.message, 'err'); }
+}
+
+async function withBusy(fn) {
+  if (busy) return; busy = true;
+  ['originBtn', 'nowBtn', 'arrivedBtn'].forEach((b) => $(b).disabled = true);
+  try { await fn(); } finally { busy = false; ['originBtn', 'nowBtn', 'arrivedBtn'].forEach((b) => $(b).disabled = false); }
+}
+
+// Set / change origin
+$('originBtn').onclick = () => withBusy(async () => {
+  const q = $('originIn').value.trim(); if (!q) return status('msg', 'Type where it started, like "Portland, OR".', 'err');
+  status('msg', `Finding ${q}…`);
+  const p = await lookup(q); if (!p) return status('msg', `Couldn't find "${q}". Try "City, ST".`, 'err');
+  const o = { label: 'Origin', ...p, mode: /plants/i.test(p.group || '') ? 'plant' : 'start', origin: true, date: '', note: '', status: 'done' };
+  if (hasOrigin()) cur.stops[0] = o; else cur.stops.unshift(o);
+  if (cur.stops.length === 2) setLatest(0);
+  else setLatest(Math.max(VT.currentIndex(cur.stops), 0));
+  $('originIn').value = '';
+  if (cur.stops.length > 2) await routeLeg(1);
+  status('msg', `Origin set to ${p.place}.`, 'ok');
+  await commit(`Origin ${cur.code}`);
+});
+
+// Add current location
+$('nowIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('nowBtn').click(); });
+$('originIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('originBtn').click(); });
+$('nowBtn').onclick = () => withBusy(async () => {
+  if (!hasOrigin()) return status('msg', 'Set where it started first (step 2).', 'err');
+  const q = $('nowIn').value.trim(); if (!q) return status('msg', 'Type the current location, like "Whitefish, MT".', 'err');
+  status('msg', `Finding ${q}…`);
+  const p = await lookup(q); if (!p) return status('msg', `Couldn't find "${q}". Try "City, ST".`, 'err');
+  const s = { label: 'In transit by rail', ...p, mode: 'rail', rr: $('nowRR').value, date: $('nowDate').value || today(), note: '', status: 'current' };
+  const last = cur.stops.length - 1;
+  cur.stops.splice(last, 0, s);
+  setLatest(last);
+  await routeLeg(last);
+  $('nowIn').value = '';
+  status('msg', `Updated to ${p.place}${s.miles ? `, ${s.miles.toLocaleString()} rail miles from the last stop` : ''}.`, 'ok');
+  await commit(`Location ${cur.code}: ${p.place}`);
+});
+
+$('arrivedBtn').onclick = () => withBusy(async () => {
+  if (!hasOrigin()) return status('msg', 'Set where it started first (step 2).', 'err');
+  const d = cur.stops[cur.stops.length - 1];
+  d.label = 'Arrived at McGrath Toyota'; d.date = $('nowDate').value || today();
+  setLatest(cur.stops.length - 1);
+  await routeLeg(cur.stops.length - 1);
+  status('msg', 'Marked as arrived.', 'ok');
+  await commit(`Arrived ${cur.code}`);
+});
+
+// Remove an update from history
+async function removeStop(i) {
+  await withBusy(async () => {
+    const st = cur.stops;
+    if (i === 0) { st.shift(); }
+    else st.splice(i, 1);
+    const ci = st.findIndex((s) => s.status === 'current');
+    setLatest(ci >= 0 ? ci : Math.max(0, st.length - 2));
+    if (st[st.length - 1].status !== 'current') { st[st.length - 1].label = 'Arriving at McGrath Toyota'; st[st.length - 1].date = ''; }
+    if (i > 0 && i < st.length) await routeLeg(i);
+    status('msg', 'Removed.', 'ok');
+    await commit(`Edit ${cur.code}`);
+  });
+}
+
+// ---------- render ----------
+function renderList() {
+  const keys = Object.keys(all).sort((a, b) => (all[b].updated || '').localeCompare(all[a].updated || ''));
+  $('list').innerHTML = keys.map((k) => `<button class="btn ${cur && cur.code === k ? 'on' : ''}" data-k="${k}">${esc(all[k].vehicle || 'Untitled')} <small style="color:var(--muted)">${k}${all[k].stock ? ' · #' + esc(all[k].stock) : ''}</small></button>`).join('') || '<div class="status">No vehicles yet.</div>';
+  $('list').querySelectorAll('button').forEach((b) => b.onclick = () => open(b.dataset.k));
+}
+function render() {
+  const st = cur.stops, o = hasOrigin() ? st[0] : null;
+  $('originSet').innerHTML = o ? `<div class="set"><div><b>${esc(o.place)}</b><small>${esc(o.name !== o.place.split(',')[0] ? o.name : 'Origin')}</small></div><button class="btn sm" id="chgOrigin">Change</button></div>` : '';
+  $('originForm').style.display = o ? 'none' : '';
+  if (o) $('chgOrigin').onclick = () => { $('originForm').style.display = ''; $('originIn').focus(); };
+  const ci = VT.currentIndex(st);
+  $('hist').innerHTML = st.map((s, i) => {
+    const isDest = i === st.length - 1;
+    const tag = i === 0 && s.origin ? 'Origin' : isDest ? (s.status === 'current' ? 'Arrived' : 'Destination') : (s.miles ? `${s.miles.toLocaleString()} rail mi` : 'Rail');
+    return `<li class="${i === ci ? 'cur' : ''}"><div><b>${esc(s.place)}</b> <small>· ${tag}${s.date ? ' · ' + VT.fmtDate(s.date) : ''}${i === ci ? ' · now' : ''}</small></div>${isDest ? '' : `<button class="x" data-i="${i}" title="Remove">&times;</button>`}</li>`;
+  }).join('');
+  $('hist').querySelectorAll('.x').forEach((b) => b.onclick = () => removeStop(+b.dataset.i));
+  $('link').textContent = `${location.href.replace(/admin\.html.*$/, '').replace(/[?#].*$/, '')}?v=${cur.code}`;
+  drawMap();
+}
+function open(k) {
+  cur = all[k];
+  // migrate older trackings: first stop that isn't the destination becomes the origin
+  if (cur.stops.length > 1 && !cur.stops[0].origin) cur.stops[0].origin = true;
+  const d = cur.stops[cur.stops.length - 1]; if (d.status !== 'current') d.mode = 'rail';
+  $('editor').style.display = '';
+  ['vehicle', 'color', 'stock', 'eta'].forEach((f) => $(f).value = cur[f] || '');
+  $('nowDate').value = today(); status('msg', ''); status('pubStatus', '');
+  renderList(); render();
+}
+let typing;
+['vehicle', 'color', 'stock', 'eta'].forEach((f) => $(f).addEventListener('input', () => {
+  if (!cur) return; cur[f] = $(f).value.trim(); saveLocal();
+  clearTimeout(typing); typing = setTimeout(() => commit(`Details ${cur.code}`), 1500);
+}));
+$('new').onclick = () => {
+  const k = code();
+  all[k] = { code: k, vehicle: '', color: '', stock: '', eta: '', updated: new Date().toISOString(), stops: [destStop()] };
+  localStorage.setItem(STORE, JSON.stringify(all)); open(k); $('vehicle').focus();
 };
+Object.entries(RailRoute.RAILROADS).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v; $('nowRR').appendChild(o); });
+$('copy').onclick = async () => { await navigator.clipboard.writeText($('link').textContent); status('pubStatus', 'Link copied.', 'ok'); };
 $('del').onclick = async () => {
-  if (!confirm(`Delete tracking ${cur.code}? This removes it here and from GitHub.`)) return;
+  if (!confirm(`Delete ${cur.vehicle || 'this vehicle'} (${cur.code})? This removes it here and from the client page.`)) return;
   if (gh.token) {
     const g = await api(`contents/vehicles/${cur.code}.json?ref=${gh.branch}`);
-    if (g.ok) { const { sha } = await g.json(); await api(`contents/vehicles/${cur.code}.json`, { method: 'DELETE', body: JSON.stringify({ message: `Remove tracking ${cur.code}`, sha, branch: gh.branch }) }); }
+    if (g.ok) { const { sha } = await g.json(); await api(`contents/vehicles/${cur.code}.json`, { method: 'DELETE', body: JSON.stringify({ message: `Remove ${cur.code}`, sha, branch: gh.branch }) }); }
   }
   delete all[cur.code]; cur = null; $('editor').style.display = 'none';
   if (routeLayer) map.removeLayer(routeLayer);
-  save();
+  localStorage.setItem(STORE, JSON.stringify(all)); renderList();
 };
 $('refresh').onclick = async () => {
   if (!gh.token) { $('setup').open = true; return; }
   const r = await api(`contents/vehicles?ref=${gh.branch}`);
   if (!r.ok) return alert('Could not read the vehicles folder.');
   for (const f of (await r.json()).filter((f) => f.name.endsWith('.json'))) {
-    const k = f.name.replace('.json', '');
-    if (k === 'DEMO01') continue;
+    const k = f.name.replace('.json', ''); if (k === 'DEMO01') continue;
     const fr = await api(`contents/vehicles/${f.name}?ref=${gh.branch}`);
     const remote = JSON.parse(unb64((await fr.json()).content));
     if (!all[k] || (remote.updated || '') > (all[k].updated || '')) all[k] = remote;
   }
-  save();
+  localStorage.setItem(STORE, JSON.stringify(all)); renderList();
 };
-
 renderList();
 </script>
 </body>
