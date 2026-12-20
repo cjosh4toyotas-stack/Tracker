@@ -2,7 +2,7 @@
 // Used by the admin page when a rail stop is added; the path is saved into the vehicle JSON.
 window.RailRoute = (function () {
   const SVC = 'https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_North_American_Rail_Network_Lines/FeatureServer/0/query';
-  const NET_COST = { M: 1, O: 1.35, T: 1.6, Y: 2.5 };
+  const NET_COST = { M: 1, O: 1.35, S: 1.5, T: 1.6, Y: 2.5, I: 3, R: 3 };
   const RAILROADS = { '': 'Any railroad', BNSF: 'BNSF', UP: 'Union Pacific', CSXT: 'CSX', NS: 'Norfolk Southern', CN: 'CN', CPKC: 'CPKC', KCS: 'KCS (CPKC)', CPRS: 'CP (CPKC)' };
 
   const toRad = Math.PI / 180;
@@ -26,7 +26,7 @@ window.RailRoute = (function () {
     const pad = Math.max(0.6, 0.18 * Math.max(spanX, spanY));
     const env = [Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.max(a[0], b[0]) + pad, Math.max(a[1], b[1]) + pad].join(',');
     const common = {
-      where: "NET IN ('M','O','T','Y')", geometry: env, geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects'
+      where: "NET NOT IN ('A','X')", geometry: env, geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects'
     };
     const { count } = await query({ ...common, returnCountOnly: true });
     const pages = Math.ceil(count / 2000), feats = [];
@@ -37,14 +37,14 @@ window.RailRoute = (function () {
         const off = offsets.shift();
         const j = await query({
           ...common, outFields: 'FRFRANODE,TOFRANODE,MILES,NET,RROWNER1,RROWNER2,RROWNER3,TRKRGHTS1,TRKRGHTS2,TRKRGHTS3,TRKRGHTS4',
-          returnGeometry: true, outSR: '4326', geometryPrecision: 5, maxAllowableOffset: 0.0004,
+          returnGeometry: true, outSR: '4326', geometryPrecision: 5, maxAllowableOffset: 0.0008,
           orderByFields: 'OBJECTID', resultOffset: off, resultRecordCount: 2000
         });
         feats.push(...j.features);
         done++; onProgress && onProgress(done, pages);
       }
     }
-    await Promise.all(Array.from({ length: Math.min(6, pages) }, worker));
+    await Promise.all(Array.from({ length: Math.min(8, pages) }, worker));
     return feats;
   }
 
@@ -59,7 +59,7 @@ window.RailRoute = (function () {
       if (fr == null || to == null || fr === to) continue;
       let len = A.MILES;
       if (!len) { len = 0; for (let i = 1; i < pts.length; i++) len += mi(pts[i - 1], pts[i]); }
-      let w = len * (NET_COST[A.NET] || 2);
+      let w = len * (NET_COST[A.NET] || 3);
       if (rr) {
         const ops = [A.RROWNER1, A.RROWNER2, A.RROWNER3, A.TRKRGHTS1, A.TRKRGHTS2, A.TRKRGHTS3, A.TRKRGHTS4];
         if (!ops.includes(rr)) w *= 1.9;

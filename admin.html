@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=5">
+<link rel="stylesheet" href="assets/style.css?v=6">
 <style>
 .grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -121,8 +121,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=5"></script>
-<script src="assets/railroute.js?v=5"></script>
+<script src="assets/common.js?v=6"></script>
+<script src="assets/railroute.js?v=6"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
@@ -204,6 +204,7 @@ async function routeLeg(i) {
   }
 }
 
+async function rerouteAll() { for (let i = 1; i < cur.stops.length; i++) if (cur.stops[i].status !== 'upcoming') await routeLeg(i); }
 async function commit(msg) {
   saveLocal(); render();
   if (!gh.token) { status('pubStatus', 'Saved in this browser. Add GitHub settings below to publish to the client page.', 'err'); return; }
@@ -235,8 +236,8 @@ $('originBtn').onclick = () => withBusy(async () => {
   if (cur.stops.length === 2) setLatest(0);
   else setLatest(Math.max(VT.currentIndex(cur.stops), 0));
   $('originIn').value = '';
-  if (cur.stops.length > 2) await routeLeg(1);
   status('msg', `Origin set to ${p.place}.`, 'ok');
+  if (cur.stops.length > 2) await routeLeg(1);
   await commit(`Origin ${cur.code}`);
 });
 
@@ -254,7 +255,7 @@ $('nowBtn').onclick = () => withBusy(async () => {
   setLatest(last);
   await routeLeg(last);
   $('nowIn').value = '';
-  status('msg', `Updated to ${p.place}${s.miles ? `, ${s.miles.toLocaleString()} rail miles from the last stop` : ''}.`, 'ok');
+  if (s.miles) status('msg', `Updated to ${p.place}, ${s.miles.toLocaleString()} rail miles from the last stop.`, 'ok');
   await commit(`Location ${cur.code}: ${p.place}`);
 });
 
