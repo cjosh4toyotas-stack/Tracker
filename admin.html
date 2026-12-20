@@ -286,7 +286,8 @@ async function commit(msg) {
   status('pubStatus', 'Publishing…');
   const path = `contents/vehicles/${cur.code}.json`;
   const { code: c, vehicle, color, vin, eta, updated, stops, hub } = cur;
-  const body = JSON.stringify({ code: c, vehicle, color, vin, eta, updated, hub, stops }, null, 1);
+  const pubHub = hub ? { lat: hub.lat, lng: hub.lng, path: hub.path, miles: hub.miles } : undefined; // no hub name or city published
+  const body = JSON.stringify({ code: c, vehicle, color, vin, eta, updated, hub: pubHub, stops }, null, 1);
   try {
     let sha; const g = await api(`${path}?ref=${gh.branch}`); if (g.ok) sha = (await g.json()).sha;
     const r = await api(path, { method: 'PUT', body: JSON.stringify({ message: msg || `Update ${cur.code}`, content: b64(body), branch: gh.branch, ...(sha ? { sha } : {}) }) });
