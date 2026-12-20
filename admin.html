@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=10">
+<link rel="stylesheet" href="assets/style.css?v=11">
 <style>
 .grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -91,7 +91,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 
       <div class="card">
         <h3><span class="num">3</span>Where it is now</h3>
-        <p class="hint">Enter the latest location from Toyota's system. The route follows the rail lines automatically.</p>
+        <p class="hint">Enter the latest location from Toyota's system. Train legs follow the rail lines automatically.</p>
+        <label>Stage</label><select id="nowStage"><option value="rail">On the train</option><option value="yard">At the rail yard</option><option value="truck">On the truck</option></select>
         <label>Location</label><div class="ac"><input id="nowIn" placeholder="Whitefish, MT" autocomplete="off"></div>
         <div class="row">
           <div><label>Date</label><input id="nowDate" type="date"></div>
@@ -134,8 +135,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=10"></script>
-<script src="assets/railroute.js?v=10"></script>
+<script src="assets/common.js?v=11"></script>
+<script src="assets/railroute.js?v=11"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
@@ -245,7 +246,7 @@ function code() {
   for (let i = 0; i < 6; i++) s += c[Math.floor(Math.random() * c.length)];
   return all[s] ? code() : s;
 }
-const destStop = () => ({ label: 'Arriving at McGrath Toyota', name: DEST.name, place: DEST.place, lat: DEST.lat, lng: DEST.lng, mode: 'rail', status: 'upcoming', date: '', note: '' });
+const destStop = () => ({ label: 'Arriving at McGrath Toyota', name: DEST.name, place: DEST.place, lat: DEST.lat, lng: DEST.lng, mode: 'truck', status: 'upcoming', date: '', note: '' });
 function hasOrigin() { return cur.stops.length > 1 && cur.stops[0].origin; }
 function setLatest(i) { cur.stops.forEach((s, j) => s.status = j < i ? 'done' : j === i ? 'current' : 'upcoming'); }
 function saveLocal() { cur.updated = new Date().toISOString(); localStorage.setItem(STORE, JSON.stringify(all)); renderList(); }
@@ -292,7 +293,7 @@ $('originBtn').onclick = () => withBusy(async () => {
   const q = $('originIn').value.trim(); if (!q) return status('msg', 'Type where it started, like "Portland, OR".', 'err');
   status('msg', `Finding ${q}…`);
   const p = picked('originIn') || await lookup(q); if (!p) return status('msg', `Couldn't find "${q}". Try "City, ST".`, 'err');
-  const o = { label: 'Origin', ...p, mode: /plants/i.test(p.group || '') ? 'plant' : 'start', origin: true, date: '', note: '', status: 'done' };
+  const o = { label: 'Origin', stage: 'origin', ...p, mode: /plants/i.test(p.group || '') ? 'plant' : 'start', origin: true, date: '', note: '', status: 'done' };
   if (hasOrigin()) cur.stops[0] = o; else cur.stops.unshift(o);
   if (cur.stops.length === 2) setLatest(0);
   else setLatest(Math.max(VT.currentIndex(cur.stops), 0));
@@ -310,26 +311,30 @@ $('nowBtn').onclick = () => withBusy(async () => {
   const q = $('nowIn').value.trim(); if (!q) return status('msg', 'Type the current location, like "Whitefish, MT".', 'err');
   status('msg', `Finding ${q}…`);
   const p = picked('nowIn') || await lookup(q); if (!p) return status('msg', `Couldn't find "${q}". Try "City, ST".`, 'err');
-  const s = { label: 'In transit by rail', ...p, mode: 'rail', rr: $('nowRR').value, date: $('nowDate').value || today(), note: '', status: 'current' };
+  const stage = $('nowStage').value, stg = VT.STAGES.find((x) => x.key === stage);
+  const s = { label: stg.label, stage, ...p, mode: stage === 'truck' ? 'truck' : 'rail', rr: $('nowRR').value, date: $('nowDate').value || today(), note: '', status: 'current' };
   const last = cur.stops.length - 1;
   const ci = VT.currentIndex(cur.stops), now = cur.stops[ci];
-  if (now && VT.miles(now, s) < 5) {
-    now.date = s.date; $('nowIn').value = '';
-    status('msg', `Still at ${now.place}. Updated the date.`, 'ok');
-    return commit(`Date ${cur.code}`);
+  if (now && ci > 0 && ci < last && VT.miles(now, s) < 5) {
+    const same = VT.stageOf(cur.stops, ci) === stage;
+    now.date = s.date; now.stage = stage; now.label = stg.label;
+    $('nowIn').value = '';
+    status('msg', same ? `Still at ${now.place}. Updated the date.` : `${now.place} is now "${stg.short}".`, 'ok');
+    return commit(`Stage ${cur.code}: ${stage}`);
   }
   cur.stops.splice(last, 0, s);
   setLatest(last);
   await routeLeg(last);
   $('nowIn').value = '';
   if (s.miles) status('msg', `Updated to ${p.place}, ${s.miles.toLocaleString()} rail miles from the last stop.`, 'ok');
+  else if (stage === 'truck') status('msg', `Updated to ${p.place}, on the truck.`, 'ok');
   await commit(`Location ${cur.code}: ${p.place}`);
 });
 
 $('arrivedBtn').onclick = () => withBusy(async () => {
   if (!hasOrigin()) return status('msg', 'Set where it started first (step 2).', 'err');
   const d = cur.stops[cur.stops.length - 1];
-  d.label = 'Arrived at McGrath Toyota'; d.date = $('nowDate').value || today();
+  d.label = 'Arrived at McGrath Toyota'; d.stage = 'arrived'; d.mode = 'truck'; d.date = $('nowDate').value || today();
   setLatest(cur.stops.length - 1);
   await routeLeg(cur.stops.length - 1);
   status('msg', 'Marked as arrived.', 'ok');
@@ -379,7 +384,7 @@ function open(k) {
   cur = all[k];
   // migrate older trackings: first stop that isn't the destination becomes the origin
   if (cur.stops.length > 1 && !cur.stops[0].origin) cur.stops[0].origin = true;
-  const d = cur.stops[cur.stops.length - 1]; if (d.status !== 'current') d.mode = 'rail';
+  const d = cur.stops[cur.stops.length - 1]; d.mode = 'truck';
   $('editor').style.display = '';
   $('cName').value = ''; msgEdited = false;
   ['vehicle', 'color', 'eta'].forEach((f) => $(f).value = cur[f] || '');

@@ -20,6 +20,22 @@ window.VT = (function () {
 
   const MODES = { rail: 'Rail', truck: 'Truck', ship: 'Ship', plant: 'Plant' };
 
+  // Shipping stages shown to the client, in order.
+  const STAGES = [
+    { key: 'origin', short: 'Origin', label: 'Left the origin', note: 'Your vehicle has left where it started and is headed for the rail line.' },
+    { key: 'rail', short: 'On the train', label: 'On the train', note: 'Your vehicle is riding the train toward a rail yard closer to Iowa City.' },
+    { key: 'yard', short: 'At the rail yard', label: 'At the rail yard', note: 'Your vehicle is off the train and waiting at the rail yard to be loaded on a truck.' },
+    { key: 'truck', short: 'On the truck', label: 'On the truck', note: 'Your vehicle is on a car hauler for the last stretch to McGrath Toyota.' },
+    { key: 'arrived', short: 'At McGrath', label: 'Arrived at McGrath Toyota', note: 'Your vehicle is here at McGrath Toyota.' }
+  ];
+  function stageOf(stops, i) {
+    const s = stops[i]; if (!s) return 'origin';
+    if (s.stage) return s.stage;
+    if (i === 0) return 'origin';
+    if (i === stops.length - 1) return 'arrived';
+    return s.mode === 'truck' ? 'truck' : 'rail';
+  }
+
   function km(a, b) {
     const R = 6371, t = Math.PI / 180;
     const dLat = (b.lat - a.lat) * t, dLng = (b.lng - a.lng) * t;
@@ -146,5 +162,5 @@ window.VT = (function () {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { PRESETS, MODES, miles, arc, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
+  return { PRESETS, MODES, STAGES, stageOf, miles, arc, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
 })();

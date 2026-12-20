@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=10">
+<link rel="stylesheet" href="assets/style.css?v=11">
 </head>
 <body>
 <header class="top">
@@ -20,7 +20,7 @@
 <main id="app" class="wrap"><div class="msg">Loading your vehicle&hellip;</div></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=10"></script>
+<script src="assets/common.js?v=11"></script>
 <script>
 (async function () {
   const app = document.getElementById('app');
@@ -47,6 +47,10 @@
   const p = progress(stops);
   const arrived = stops.length && cur === last && (here.status === 'done' || here.status === 'current');
   const remaining = Math.max(0, Math.round(p.total - p.traveled));
+  const stageKey = arrived ? 'arrived' : VT.stageOf(stops, cur);
+  const sIdx = VT.STAGES.findIndex((x) => x.key === stageKey);
+  const stage = VT.STAGES[sIdx] || VT.STAGES[1];
+  const stageIcon = ['plant', 'rail', 'check', 'truck', 'dealer'];
 
   app.innerHTML = `
     <section class="hero">
@@ -56,10 +60,12 @@
       ${stops.length > 1 ? `<div class="origin">Started at <b>${esc(stops[0].name)}</b>${stops[0].place && stops[0].place !== stops[0].name ? ', ' + esc(stops[0].place) : ''}${stops[0].date ? ' on ' + fmtDate(stops[0].date) : ''} &middot; <b>${Math.round(p.traveled).toLocaleString()}</b> miles traveled</div>` : ''}
       <div class="stats">
         <div class="stat"><small>Current location</small><span>${esc(here.place || here.name || '')}</span></div>
-        <div class="stat"><small>Status</small><span>${esc(here.label || '')}</span></div>
+        <div class="stat"><small>Status</small><span>${esc(stage.label)}</span></div>
         <div class="stat"><small>Miles to go</small><span>${arrived ? '0' : remaining.toLocaleString()}</span></div>
         <div class="stat eta"><small>${arrived ? 'Arrived' : 'Estimated arrival'}</small><span>${arrived ? fmtDate(here.date) || 'Here now' : (d.eta ? fmtDate(d.eta) : 'To be confirmed')}</span></div>
       </div>
+      <div class="stages">${VT.STAGES.map((x, i) => `<div class="stg ${i < sIdx ? 'done' : i === sIdx ? 'now' : ''}"><i>${i === 0 ? '<img src="assets/toyota-logo.png" alt="" style="width:100%;height:100%;border-radius:50%">' : svg(i < sIdx ? 'check' : stageIcon[i])}</i>${x.short}</div>`).join('')}</div>
+      <div class="stagenote">${esc(stage.note)}<small>New Toyotas ride the train to a rail yard, then a truck brings them the last stretch to the dealership.</small></div>
       <div class="bar"><i id="fill" style="width:0"></i></div>
       <div class="barlbl"><span>${esc(stops[0]?.place || '')}</span><span>${p.pct}% of the trip</span><span>${esc(stops[last]?.place || '')}</span></div>
     </section>
@@ -73,7 +79,7 @@
       </div>
     </div>
     <div class="legend">
-      <span><i></i>Traveled</span><span><i class="d"></i>Ahead</span>
+      <span><i></i>Traveled</span><span><i class="d"></i>By train, ahead</span><span><i class="t"></i>By truck</span>
     </div>
 
     <section class="timeline">
@@ -82,7 +88,7 @@
         <div class="step ${i < cur ? 'done' : i === cur ? 'here' : 'next'}" data-i="${i}">
           <div class="dot">${i === 0 ? '<img src="assets/toyota-logo.png" alt="" style="width:100%;height:100%;border-radius:50%">' : svg(i === last ? 'dealer' : i < cur ? 'check' : (s.mode || 'rail'))}</div>
           <div>
-            <b>${esc(s.label || s.name)}${i === cur ? '<span class="tag">Latest</span>' : ''}</b>
+            <b>${esc((VT.STAGES.find((x) => x.key === (i === last && i === cur ? 'arrived' : VT.stageOf(stops, i))) || {}).label || s.label || s.name)}${i === cur ? '<span class="tag">Latest</span>' : ''}</b>
             <div class="pl">${esc(s.place || s.name || '')}</div>
             ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
           </div>

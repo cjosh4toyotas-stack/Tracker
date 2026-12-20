@@ -77,3 +77,15 @@ h1{font-size:clamp(26px,4.2vw,42px);line-height:1.08;margin:6px 0 4px;font-weigh
 
 .vt-origin{width:40px;height:40px;background:var(--red);border-color:#fff;padding:0;overflow:hidden}
 .vt-origin img{width:100%;height:100%;border-radius:50%;display:block}
+
+.stages{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:20px 0 6px;position:relative}
+.stg{text-align:center;position:relative;padding-top:34px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.stg:before{content:'';position:absolute;top:13px;left:-50%;right:50%;height:4px;background:#2a2a33}
+.stg:first-child:before{display:none}
+.stg i{position:absolute;top:0;left:50%;transform:translateX(-50%);width:30px;height:30px;border-radius:50%;background:#22222a;border:2px solid #3a3a44;display:grid;place-items:center;color:#777;font-style:normal;z-index:1}
+.stg.done{color:#ddd}.stg.done:before,.stg.now:before{background:var(--red)}
+.stg.done i{background:var(--red);border-color:var(--red);color:#fff}
+.stg.now{color:#fff}.stg.now i{background:var(--red);border-color:#fff;color:#fff;box-shadow:0 0 0 5px rgba(235,10,30,.3)}
+.stagenote{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;padding:12px 14px;margin:10px 0 16px;font-size:14.5px;color:#ddd}
+.stagenote small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
+@media (max-width:720px){.stg{font-size:10.5px}.stg i{width:26px;height:26px}.stg:before{top:11px}}
