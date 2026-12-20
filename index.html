@@ -40,7 +40,18 @@
   }
 
   const { esc, fmtDate, progress, currentIndex, svg } = VT;
-  const stops = d.stops || [];
+  // Collapse back-to-back check-ins at the same place into one.
+  const stops = [];
+  (d.stops || []).forEach((s, i, all) => {
+    const prev = stops[stops.length - 1];
+    if (prev && i < all.length - 1 && i > 0 && VT.miles(prev, s) < 3) {
+      if (s.status === 'current') prev.status = 'current';
+      if (s.date) prev.date = s.date;
+      if (s.label) prev.label = s.label;
+      return;
+    }
+    stops.push({ ...s });
+  });
   const cur = currentIndex(stops);
   const here = stops[cur] || {};
   const last = stops.length - 1;
