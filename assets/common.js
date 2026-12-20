@@ -58,7 +58,7 @@ window.VT = (function () {
     const cur = currentIndex(stops);
     let total = 0, traveled = 0;
     for (let i = 1; i < stops.length; i++) {
-      const d = miles(stops[i - 1], stops[i]);
+      const d = stops[i].miles || miles(stops[i - 1], stops[i]);
       total += d;
       if (i <= cur) traveled += d;
     }
@@ -97,7 +97,7 @@ window.VT = (function () {
     if (!stops.length) return g;
     const cur = currentIndex(stops);
     for (let i = 1; i < stops.length; i++) {
-      const pts = arc(stops[i - 1], stops[i]);
+      const pts = stops[i].path && stops[i].path.length > 1 ? stops[i].path : arc(stops[i - 1], stops[i]);
       const done = i <= cur;
       const truck = stops[i].mode === 'truck';
       if (done) {
@@ -118,6 +118,8 @@ window.VT = (function () {
       }).addTo(g);
       const date = s.date ? `<div class="vt-pop-date">${fmtDate(s.date)}</div>` : '';
       m.bindPopup(`<div class="vt-pop"><b>${esc(s.label || s.name)}</b><div>${esc(s.place || s.name || '')}</div>${date}</div>`);
+      const tip = i === 0 ? 'Origin' : state === 'here' ? 'Now' : last ? 'McGrath Toyota' : '';
+      if (tip && opts.labels !== false) m.bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip' + (state === 'here' ? ' vt-tip-here' : '') });
       if (opts.onClick) m.on('click', () => opts.onClick(i));
     });
     return g;

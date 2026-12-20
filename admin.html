@@ -80,6 +80,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
           <div><label>How it got there</label><select id="nMode"><option value="rail">Rail</option><option value="truck">Truck</option><option value="ship">Ship</option><option value="plant">Plant (start)</option></select></div>
           <div><label>Date</label><input id="nDate" type="date"></div>
         </div>
+        <label>Railroad (optional, keeps the route on their track)</label><select id="nRR"></select>
         <label>Note for client (optional)</label><input id="nNote">
         <div class="status" id="pick"></div>
         <div class="btns"><button class="btn red" id="addStop">Add as latest location</button></div>
@@ -87,7 +88,9 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 
       <div class="card">
         <h3>Route</h3>
+        <div class="status" id="routeStatus"></div>
         <div id="stops"></div>
+        <div class="btns"><button class="btn sm" id="rebuild">Rebuild rail routes</button></div>
       </div>
 
       <div class="card">
@@ -121,6 +124,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="assets/common.js"></script>
+<script src="assets/railroute.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
@@ -254,7 +258,7 @@ $('addStop').onclick = async () => {
   }
   if (!picked) return status('pick', 'Type a location, pick a preset, or click the map first.', 'err');
   const s = { label: $('nLabel').value.trim() || 'In transit', name: picked.name, place: picked.place || picked.name, lat: +picked.lat.toFixed(5), lng: +picked.lng.toFixed(5),
-    mode: $('nMode').value, date: $('nDate').value || new Date().toISOString().slice(0, 10), note: $('nNote').value.trim(), status: 'current' };
+    mode: $('nMode').value, rr: $('nRR').value, date: $('nDate').value || new Date().toISOString().slice(0, 10), note: $('nNote').value.trim(), status: 'current' };
   const dest = cur.stops[cur.stops.length - 1];
   const isDest = VT.miles(s, dest) < 3;
   if (isDest) { Object.assign(dest, { label: s.label, date: s.date, note: s.note, mode: s.mode }); setLatest(cur.stops.length - 1); }
@@ -264,6 +268,7 @@ $('addStop').onclick = async () => {
   status('pick', 'Added. Publish when ready.', 'ok');
   touch(); renderStops();
   $('stops').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  fixRoutes();
 };
 function setLatest(i) {
   cur.stops.forEach((s, j) => s.status = j < i ? 'done' : j === i ? 'current' : 'upcoming');
@@ -273,7 +278,9 @@ function renderStops() {
   const lastI = cur.stops.length - 1;
   $('stops').innerHTML = cur.stops.map((s, i) => `
     <div class="stop ${s.status === 'current' ? 'cur' : ''}">
-      <div class="hd"><b>${i + 1}. ${esc(s.place)}</b><small>${i === lastI ? 'Destination' : VT.MODES[s.mode] || ''}</small></div>
+      <div class="hd"><b>${i + 1}. ${esc(s.place)}</b><small>${i === lastI ? 'Destination' : VT.MODES[s.mode] || ''}${i > 0 && s.mode === 'rail' ? (s.path ? ` · ${(s.miles || 0).toLocaleString()} mi on track` : ' · not routed yet') : ''}</small></div>
+      ${i > 0 ? `<div class="row"><div><label>Got here by</label><select data-i="${i}" data-f="mode">${Object.entries(VT.MODES).map(([k, v]) => `<option value="${k}" ${s.mode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div><label>Railroad</label><select data-i="${i}" data-f="rr" ${s.mode !== 'rail' ? 'disabled' : ''}>${Object.entries(RailRoute.RAILROADS).map(([k, v]) => `<option value="${k}" ${(s.rr || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>` : ''}
       <div class="row">
         <div><label>Status</label><input data-i="${i}" data-f="label" list="labels" value="${esc(s.label)}"></div>
         <div><label>Date</label><input data-i="${i}" data-f="date" type="date" value="${esc(s.date)}"></div>
@@ -287,6 +294,10 @@ function renderStops() {
       </div>
     </div>`).join('');
   $('stops').querySelectorAll('input').forEach((el) => el.addEventListener('input', () => { cur.stops[el.dataset.i][el.dataset.f] = el.value; touch(); drawMap(); }));
+  $('stops').querySelectorAll('select').forEach((el) => el.addEventListener('change', () => {
+    const st = cur.stops[el.dataset.i]; st[el.dataset.f] = el.value; delete st.path; delete st.miles;
+    touch(); renderStops(); fixRoutes();
+  }));
   $('stops').querySelectorAll('button').forEach((b) => b.onclick = () => {
     const i = +b.dataset.i, st = cur.stops;
     if (b.dataset.a === 'latest') setLatest(i);
@@ -294,7 +305,7 @@ function renderStops() {
     if (b.dataset.a === 'up') [st[i - 1], st[i]] = [st[i], st[i - 1]];
     if (b.dataset.a === 'down') [st[i + 1], st[i]] = [st[i], st[i + 1]];
     if (b.dataset.a === 'up' || b.dataset.a === 'down') setLatest(VT.currentIndex(st));
-    touch(); renderStops();
+    touch(); renderStops(); fixRoutes();
   });
   drawMap();
 }
@@ -303,6 +314,42 @@ function drawMap() {
   routeLayer = VT.drawRoute(map, cur.stops);
   VT.fit(map, cur.stops);
 }
+
+// ---------- rail routing ----------
+Object.entries(RailRoute.RAILROADS).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v; $('nRR').appendChild(o); });
+let routing = null;
+const near = (p, s) => p && Math.abs(p[0] - s.lat) < 1e-3 && Math.abs(p[1] - s.lng) < 1e-3;
+function legOk(st, i) {
+  const s = st[i];
+  if (i === 0 || s.mode !== 'rail') return !s.path;
+  return s.path && near(s.path[0], st[i - 1]) && near(s.path[s.path.length - 1], s);
+}
+function fixRoutes(force) {
+  const t = cur;
+  const run = async () => {
+    if (routing) await routing.catch(() => {});
+    const st = t.stops;
+    for (let i = 0; i < st.length; i++) {
+      if (!force && legOk(st, i)) continue;
+      const s = st[i];
+      if (i === 0 || s.mode !== 'rail') { delete s.path; delete s.miles; continue; }
+      const lbl = `${st[i - 1].place} to ${s.place}`;
+      try {
+        const r = await RailRoute.route(st[i - 1], s, s.rr, (m) => cur === t && status('routeStatus', `${lbl}: ${m}`));
+        s.path = r.path; s.miles = r.miles;
+        if (cur === t) status('routeStatus', `Routed ${lbl} along the track, ${r.miles.toLocaleString()} miles.`, 'ok');
+      } catch (e) {
+        delete s.path; delete s.miles;
+        if (cur === t) status('routeStatus', `Couldn't route ${lbl} (${e.message}). Showing a straight line for that leg.`, 'err');
+      }
+      t.updated = new Date().toISOString(); localStorage.setItem(STORE, JSON.stringify(all));
+      if (cur === t) renderStops();
+    }
+  };
+  routing = run().finally(() => { routing = null; });
+  return routing;
+}
+$('rebuild').onclick = () => cur && fixRoutes(true);
 
 // ---------- publish ----------
 function clientLink() {
@@ -323,6 +370,7 @@ $('download').onclick = () => {
 };
 $('publish').onclick = async () => {
   if (!gh.token || !gh.owner || !gh.repo) { $('setup').open = true; return status('pubStatus', 'Add your GitHub settings below first.', 'err'); }
+  if (routing) { status('pubStatus', 'Waiting for rail routing to finish…'); await routing; }
   status('pubStatus', 'Publishing…');
   const path = `contents/vehicles/${cur.code}.json`;
   try {

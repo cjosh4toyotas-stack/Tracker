@@ -53,6 +53,7 @@
       <div class="eyebrow">${arrived ? 'Arrived' : 'On the way'}</div>
       <h1>${esc(d.vehicle || 'Your new Toyota')}</h1>
       <div class="sub">${[d.color, d.stock ? 'Stock #' + d.stock : ''].filter(Boolean).map(esc).join(' &middot; ')}</div>
+      ${stops.length > 1 ? `<div class="origin">Started at <b>${esc(stops[0].name)}</b>${stops[0].place && stops[0].place !== stops[0].name ? ', ' + esc(stops[0].place) : ''}${stops[0].date ? ' on ' + fmtDate(stops[0].date) : ''} &middot; <b>${Math.round(p.traveled).toLocaleString()}</b> miles traveled</div>` : ''}
       <div class="stats">
         <div class="stat"><small>Current location</small><span>${esc(here.place || here.name || '')}</span></div>
         <div class="stat"><small>Status</small><span>${esc(here.label || '')}</span></div>
@@ -88,7 +89,7 @@
           <div class="dt">${s.date ? fmtDate(s.date) : (i > cur ? 'Upcoming' : '')}</div>
         </div>`).join('')}
     </section>
-    <div class="foot">${d.updated ? 'Last updated ' + new Date(d.updated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. ' : ''}Locations come from Toyota's vehicle tracking system and the route on the map is drawn between those check-in points.</div>
+    <div class="foot">${d.updated ? 'Last updated ' + new Date(d.updated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. ' : ''}Locations come from Toyota's vehicle tracking system. The highlighted route follows the rail lines between those check-in points.</div>
   `;
 
   requestAnimationFrame(() => setTimeout(() => (document.getElementById('fill').style.width = p.pct + '%'), 120));

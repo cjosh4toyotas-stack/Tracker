@@ -68,3 +68,9 @@ h1{font-size:clamp(26px,4.2vw,42px);line-height:1.08;margin:6px 0 4px;font-weigh
   .step{grid-template-columns:34px 1fr}
   .step .dt{grid-column:2;padding:0}
 }
+
+.vt-tip{background:rgba(12,12,16,.9);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:99px;font:700 11px var(--font);letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;box-shadow:none}
+.vt-tip:before{display:none}
+.vt-tip-here{background:var(--red);border-color:var(--red)}
+.origin{margin-top:10px;color:var(--muted);font-size:14.5px}
+.origin b{color:#fff;font-weight:700}
