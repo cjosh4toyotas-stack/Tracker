@@ -25,8 +25,11 @@ input,select{width:100%;font:16px var(--font);color:#fff;background:#0d0d11;bord
 .btn.sm{padding:6px 10px;font-size:12.5px}
 .btn:disabled{opacity:.5;cursor:default}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-#list button{display:block;width:100%;text-align:left;margin:4px 0}
-#list button.on{border-color:var(--red)}
+#list .vrow{display:grid;grid-template-columns:1fr auto;gap:6px;margin:4px 0}
+#list .vrow .pick{text-align:left;overflow:hidden;text-overflow:ellipsis}
+#list .vrow .pick.on{border-color:var(--red)}
+#list .vrow .delv{padding:0 13px;font-size:18px;color:var(--muted)}
+#list .vrow .delv:hover{color:#fff;background:#3a1a1e;border-color:#7a2a33}
 .set{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0d0d11;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
 .set b{font-size:15px}.set small{color:var(--muted);display:block;font-size:12px;margin-top:2px}
 .hist{margin:0;padding:0;list-style:none}
@@ -287,8 +290,9 @@ async function removeStop(i) {
 // ---------- render ----------
 function renderList() {
   const keys = Object.keys(all).sort((a, b) => (all[b].updated || '').localeCompare(all[a].updated || ''));
-  $('list').innerHTML = keys.map((k) => `<button class="btn ${cur && cur.code === k ? 'on' : ''}" data-k="${k}">${esc(all[k].vehicle || 'Untitled')} <small style="color:var(--muted)">${k}${all[k].stock ? ' · #' + esc(all[k].stock) : ''}</small></button>`).join('') || '<div class="status">No vehicles yet.</div>';
-  $('list').querySelectorAll('button').forEach((b) => b.onclick = () => open(b.dataset.k));
+  $('list').innerHTML = keys.map((k) => `<div class="vrow"><button class="btn pick ${cur && cur.code === k ? 'on' : ''}" data-k="${k}">${esc(all[k].vehicle || 'Untitled')} <small style="color:var(--muted)">${k}${all[k].stock ? ' · #' + esc(all[k].stock) : ''}</small></button><button class="btn delv" data-k="${k}" title="Delete">&times;</button></div>`).join('') || '<div class="status">No vehicles yet.</div>';
+  $('list').querySelectorAll('.pick').forEach((b) => b.onclick = () => open(b.dataset.k));
+  $('list').querySelectorAll('.delv').forEach((b) => b.onclick = () => deleteVehicle(b.dataset.k));
 }
 function render() {
   const st = cur.stops, o = hasOrigin() ? st[0] : null;
@@ -327,16 +331,18 @@ $('new').onclick = () => {
 };
 Object.entries(RailRoute.RAILROADS).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v; $('nowRR').appendChild(o); });
 $('copy').onclick = async () => { await navigator.clipboard.writeText($('link').textContent); status('pubStatus', 'Link copied.', 'ok'); };
-$('del').onclick = async () => {
-  if (!confirm(`Delete ${cur.vehicle || 'this vehicle'} (${cur.code})? This removes it here and from the client page.`)) return;
+async function deleteVehicle(k) {
+  const v = all[k]; if (!v) return;
+  if (!confirm(`Delete ${v.vehicle || 'Untitled'} (${k})? This removes it here and from the client page.`)) return;
   if (gh.token) {
-    const g = await api(`contents/vehicles/${cur.code}.json?ref=${gh.branch}`);
-    if (g.ok) { const { sha } = await g.json(); await api(`contents/vehicles/${cur.code}.json`, { method: 'DELETE', body: JSON.stringify({ message: `Remove ${cur.code}`, sha, branch: gh.branch }) }); }
+    const g = await api(`contents/vehicles/${k}.json?ref=${gh.branch}`);
+    if (g.ok) { const { sha } = await g.json(); await api(`contents/vehicles/${k}.json`, { method: 'DELETE', body: JSON.stringify({ message: `Remove ${k}`, sha, branch: gh.branch }) }); }
   }
-  delete all[cur.code]; cur = null; $('editor').style.display = 'none';
-  if (routeLayer) map.removeLayer(routeLayer);
+  delete all[k];
+  if (cur && cur.code === k) { cur = null; $('editor').style.display = 'none'; if (routeLayer) map.removeLayer(routeLayer); }
   localStorage.setItem(STORE, JSON.stringify(all)); renderList();
-};
+}
+$('del').onclick = () => cur && deleteVehicle(cur.code);
 $('refresh').onclick = async () => {
   if (!gh.token) { $('setup').open = true; return; }
   const r = await api(`contents/vehicles?ref=${gh.branch}`);
