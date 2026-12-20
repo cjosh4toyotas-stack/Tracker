@@ -1,0 +1,14 @@
+{
+  "code": "DEMO01",
+  "vehicle": "2027 RAV4 Limited AWD",
+  "color": "Storm Cloud",
+  "stock": "DEMO",
+  "eta": "2027-01-08",
+  "updated": "2026-12-19T21:30:00-06:00",
+  "stops": [
+    {"label":"Built at the plant","name":"Toyota Kentucky (TMMK)","place":"Georgetown, KY","lat":38.2246,"lng":-84.553,"mode":"plant","status":"done","date":"2026-12-12","note":""},
+    {"label":"Departed plant by rail","name":"Louisville","place":"Louisville, KY","lat":38.2527,"lng":-85.7585,"mode":"rail","status":"done","date":"2026-12-15","note":""},
+    {"label":"In transit by rail","name":"Chicago","place":"Chicago, IL","lat":41.8781,"lng":-87.6298,"mode":"rail","status":"current","date":"2026-12-18","note":"Demo route for preview only."},
+    {"label":"Arriving at McGrath Toyota","name":"McGrath Toyota of Iowa City","place":"Iowa City, IA","lat":41.6465,"lng":-91.5635,"mode":"truck","status":"upcoming","date":"","note":""}
+  ]
+}

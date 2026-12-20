@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your Toyota is on the way | Josh Hicks</title>
+<link rel="icon" href="assets/toyota-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <img src="assets/toyota-logo.png" alt="Toyota">
+  <div class="who"><b>Josh Hicks</b><a href="tel:+13196311461">319-631-1461</a></div>
+</header>
+
+<main id="app" class="wrap"><div class="msg">Loading your vehicle&hellip;</div></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(async function () {
+  const app = document.getElementById('app');
+  const code = (new URLSearchParams(location.search).get('v') || '').trim().toUpperCase();
+  if (!/^[A-Z0-9-]{3,20}$/.test(code)) {
+    app.innerHTML = '<div class="msg"><h1>Vehicle tracker</h1><p>Use the tracking link Josh sent you to see where your vehicle is.</p></div>';
+    return;
+  }
+  let d;
+  try {
+    const r = await fetch(`vehicles/${code}.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    d = await r.json();
+  } catch (e) {
+    app.innerHTML = '<div class="msg"><h1>Tracking not found</h1><p>This link may have a typo. Text Josh at <a href="tel:+13196311461">319-631-1461</a> and he can send it again.</p></div>';
+    return;
+  }
+
+  const { esc, fmtDate, progress, currentIndex, svg } = VT;
+  const stops = d.stops || [];
+  const cur = currentIndex(stops);
+  const here = stops[cur] || {};
+  const last = stops.length - 1;
+  const p = progress(stops);
+  const arrived = stops.length && cur === last && (here.status === 'done' || here.status === 'current');
+  const remaining = Math.max(0, Math.round(p.total - p.traveled));
+
+  app.innerHTML = `
+    <section class="hero">
+      <div class="eyebrow">${arrived ? 'Arrived' : 'On the way'}</div>
+      <h1>${esc(d.vehicle || 'Your new Toyota')}</h1>
+      <div class="sub">${[d.color, d.stock ? 'Stock #' + d.stock : ''].filter(Boolean).map(esc).join(' &middot; ')}</div>
+      <div class="stats">
+        <div class="stat"><small>Current location</small><span>${esc(here.place || here.name || '')}</span></div>
+        <div class="stat"><small>Status</small><span>${esc(here.label || '')}</span></div>
+        <div class="stat"><small>Miles to go</small><span>${arrived ? '0' : remaining.toLocaleString()}</span></div>
+        <div class="stat eta"><small>${arrived ? 'Arrived' : 'Estimated arrival'}</small><span>${arrived ? fmtDate(here.date) || 'Here now' : (d.eta ? fmtDate(d.eta) : 'To be confirmed')}</span></div>
+      </div>
+      <div class="bar"><i id="fill" style="width:0"></i></div>
+      <div class="barlbl"><span>${esc(stops[0]?.place || '')}</span><span>${p.pct}% of the trip</span><span>${esc(stops[last]?.place || '')}</span></div>
+    </section>
+
+    <div class="mapbox">
+      <div id="map"></div>
+      <div class="layers">
+        <button data-l="satellite" class="on">Satellite</button>
+        <button data-l="dark">Map</button>
+        <button data-l="rail" class="on">Rail lines</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i></i>Traveled</span><span><i class="d"></i>Rail ahead</span><span><i class="t"></i>Truck ahead</span>
+    </div>
+
+    <section class="timeline">
+      <h2>Trip updates</h2>
+      ${stops.map((s, i) => `
+        <div class="step ${i < cur ? 'done' : i === cur ? 'here' : 'next'}" data-i="${i}">
+          <div class="dot">${svg(i === last ? 'dealer' : (s.mode || 'rail'))}</div>
+          <div>
+            <b>${esc(s.label || s.name)}${i === cur ? '<span class="tag">Latest</span>' : ''}</b>
+            <div class="pl">${esc(s.place || s.name || '')}</div>
+            ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
+          </div>
+          <div class="dt">${s.date ? fmtDate(s.date) : (i > cur ? 'Upcoming' : '')}</div>
+        </div>`).join('')}
+    </section>
+    <div class="foot">${d.updated ? 'Last updated ' + new Date(d.updated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. ' : ''}Locations come from Toyota's vehicle tracking system and the route on the map is drawn between those check-in points.</div>
+  `;
+
+  requestAnimationFrame(() => setTimeout(() => (document.getElementById('fill').style.width = p.pct + '%'), 120));
+
+  const map = L.map('map', { zoomControl: true, scrollWheelZoom: false, worldCopyJump: true });
+  const layers = VT.baseLayers();
+  layers.satellite.addTo(map);
+  layers.rail.addTo(map);
+  VT.drawRoute(map, stops);
+  VT.fit(map, stops);
+
+  document.querySelectorAll('.layers button').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.l;
+    if (k === 'rail') {
+      b.classList.toggle('on');
+      b.classList.contains('on') ? layers.rail.addTo(map) : map.removeLayer(layers.rail);
+      return;
+    }
+    ['satellite', 'dark'].forEach((x) => { map.removeLayer(layers[x]); document.querySelector(`[data-l=${x}]`).classList.remove('on'); });
+    layers[k].addTo(map); layers[k].bringToBack(); b.classList.add('on');
+  }));
+
+  document.querySelectorAll('.step').forEach((el) => el.addEventListener('click', () => {
+    const s = stops[+el.dataset.i];
+    map.flyTo([s.lat, s.lng], 9, { duration: 1.2 });
+    document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }));
+})();
+</script>
+</body>
+</html>

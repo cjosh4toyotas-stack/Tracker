@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Tracker Admin</title>
+<link rel="icon" href="assets/toyota-logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.grid{display:grid;grid-template-columns:400px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px;font-weight:600}
+input,select,textarea{width:100%;font:15px var(--font);color:#fff;background:#0d0d11;border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+textarea{min-height:52px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{font:700 14px var(--font);color:#fff;background:#24242c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.btn.red{background:var(--red);border-color:var(--red)}
+.btn.sm{padding:6px 9px;font-size:12px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#list button{display:block;width:100%;text-align:left;margin:4px 0}
+#list button.on{border-color:var(--red)}
+.results{margin-top:6px}
+.results button{display:block;width:100%;text-align:left;margin:3px 0;font-weight:500}
+.stop{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:#101015}
+.stop.cur{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.stop .hd{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.stop .hd b{font-size:14px}
+.stop .hd small{color:var(--muted)}
+#amap{height:calc(100vh - 140px);min-height:420px;border-radius:14px;border:1px solid var(--line)}
+.status{font-size:13px;color:var(--muted);margin-top:8px;min-height:18px}
+.status.ok{color:var(--green)}.status.err{color:#ff6b6b}
+.link{word-break:break-all;font-size:13px;color:#fff;background:#0d0d11;border:1px dashed var(--line);border-radius:9px;padding:8px;margin-top:8px}
+details summary{cursor:pointer;color:var(--muted);font-size:13px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}#amap{height:50vh}}
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="assets/toyota-logo.png" alt="Toyota">
+  <div class="who"><b>Vehicle Tracker Admin</b><a href="./" target="_blank">Client view</a></div>
+</header>
+
+<div class="grid">
+  <div>
+    <div class="card">
+      <h3>Trackings</h3>
+      <div id="list"></div>
+      <div class="btns"><button class="btn red" id="new">+ New tracking</button><button class="btn" id="refresh">Load from GitHub</button></div>
+    </div>
+
+    <div id="editor" style="display:none">
+      <div class="card">
+        <h3>Vehicle &middot; <span id="code"></span></h3>
+        <label>Vehicle</label><input id="vehicle" placeholder="2027 RAV4 Limited AWD">
+        <div class="row">
+          <div><label>Color</label><input id="color" placeholder="Storm Cloud"></div>
+          <div><label>Stock #</label><input id="stock" placeholder="S26xxxx"></div>
+        </div>
+        <label>Estimated arrival (leave blank if not confirmed)</label><input id="eta" type="date">
+      </div>
+
+      <div class="card">
+        <h3>Add a location update</h3>
+        <label>Status</label>
+        <input id="nLabel" list="labels" placeholder="In transit by rail">
+        <datalist id="labels">
+          <option>Built at the plant</option><option>Departed plant by rail</option><option>In transit by rail</option>
+          <option>Arrived at rail ramp</option><option>Arrived at port</option><option>Departed port</option>
+          <option>Loaded on truck for delivery</option><option>Arrived at McGrath Toyota</option>
+        </datalist>
+        <label>Location (city, rail yard, or pick a preset)</label>
+        <input id="nSearch" placeholder="e.g. Kansas City, KS">
+        <select id="nPreset"><option value="">Presets: plants, ports, McGrath&hellip;</option></select>
+        <div class="results" id="results"></div>
+        <div class="row">
+          <div><label>How it got there</label><select id="nMode"><option value="rail">Rail</option><option value="truck">Truck</option><option value="ship">Ship</option><option value="plant">Plant (start)</option></select></div>
+          <div><label>Date</label><input id="nDate" type="date"></div>
+        </div>
+        <label>Note for client (optional)</label><input id="nNote">
+        <div class="btns"><button class="btn red" id="addStop">Add as latest location</button></div>
+        <div class="status" id="pick"></div>
+      </div>
+
+      <div class="card">
+        <h3>Route</h3>
+        <div id="stops"></div>
+      </div>
+
+      <div class="card">
+        <h3>Publish</h3>
+        <div class="btns">
+          <button class="btn red" id="publish">Publish to GitHub</button>
+          <button class="btn" id="download">Download JSON</button>
+          <button class="btn" id="copy">Copy client link</button>
+          <button class="btn" id="del">Delete</button>
+        </div>
+        <div class="link" id="link"></div>
+        <div class="status" id="pubStatus"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <details id="setup"><summary>GitHub settings</summary>
+        <label>Owner</label><input id="ghOwner">
+        <label>Repo</label><input id="ghRepo">
+        <label>Branch</label><input id="ghBranch" value="main">
+        <label>Fine-grained token (Contents: read &amp; write on this repo only). Stays in this browser.</label>
+        <input id="ghToken" type="password" autocomplete="off">
+        <div class="btns"><button class="btn" id="saveGh">Save settings</button></div>
+      </details>
+    </div>
+  </div>
+
+  <div><div id="amap"></div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="assets/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = VT.esc;
+const STORE = 'vt-trackings';
+let all = JSON.parse(localStorage.getItem(STORE) || '{}');
+let cur = null, picked = null;
+
+// ---------- GitHub settings ----------
+const gh = JSON.parse(localStorage.getItem('vt-gh') || '{}');
+if (!gh.owner && location.hostname.endsWith('github.io')) gh.owner = location.hostname.split('.')[0];
+if (!gh.repo && location.hostname.endsWith('github.io')) gh.repo = location.pathname.split('/').filter(Boolean)[0] || '';
+$('ghOwner').value = gh.owner || ''; $('ghRepo').value = gh.repo || ''; $('ghBranch').value = gh.branch || 'main'; $('ghToken').value = gh.token || '';
+if (!gh.token) $('setup').open = true;
+$('saveGh').onclick = () => {
+  Object.assign(gh, { owner: $('ghOwner').value.trim(), repo: $('ghRepo').value.trim(), branch: $('ghBranch').value.trim() || 'main', token: $('ghToken').value.trim() });
+  localStorage.setItem('vt-gh', JSON.stringify(gh));
+  status('pubStatus', 'Settings saved.', 'ok');
+};
+const api = (path, opt = {}) => fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/${path}`, {
+  ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${gh.token}`, ...(opt.headers || {}) }
+});
+const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
+const unb64 = (s) => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
+
+// ---------- map ----------
+const map = L.map('amap', { worldCopyJump: true }).setView([39.5, -94], 4);
+const layers = VT.baseLayers();
+layers.satellite.addTo(map); layers.rail.addTo(map);
+let routeLayer = null, pickMarker = null;
+map.on('click', (e) => {
+  if (!cur) return;
+  setPick({ name: 'Dropped pin', place: `${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)}`, lat: e.latlng.lat, lng: e.latlng.lng });
+});
+
+// ---------- presets ----------
+let lastGroup = '';
+VT.PRESETS.forEach((p, i) => {
+  let og = [...$('nPreset').querySelectorAll('optgroup')].find((g) => g.label === p.group);
+  if (!og) { og = document.createElement('optgroup'); og.label = p.group; $('nPreset').appendChild(og); }
+  const o = document.createElement('option'); o.value = i; o.textContent = `${p.name} (${p.place})`; og.appendChild(o);
+});
+$('nPreset').onchange = () => { const p = VT.PRESETS[$('nPreset').value]; if (p) setPick({ ...p }); };
+
+// ---------- location search (OpenStreetMap Nominatim) ----------
+let tmr;
+$('nSearch').addEventListener('input', () => {
+  clearTimeout(tmr);
+  const q = $('nSearch').value.trim();
+  if (q.length < 3) { $('results').innerHTML = ''; return; }
+  tmr = setTimeout(async () => {
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=us,ca,mx&q=${encodeURIComponent(q)}`);
+      const js = await r.json();
+      $('results').innerHTML = js.map((x, i) => `<button class="btn sm" data-i="${i}">${esc(x.display_name)}</button>`).join('') || '<div class="status">No matches</div>';
+      $('results').querySelectorAll('button').forEach((b) => b.onclick = () => {
+        const x = js[b.dataset.i]; const parts = x.display_name.split(',').map((s) => s.trim());
+        setPick({ name: parts[0], place: shortPlace(x), lat: +x.lat, lng: +x.lon });
+        $('results').innerHTML = '';
+      });
+    } catch (e) { $('results').innerHTML = '<div class="status err">Search unavailable. Click the map to drop a pin instead.</div>'; }
+  }, 450);
+});
+function shortPlace(x) {
+  const parts = x.display_name.split(',').map((s) => s.trim());
+  const st = { Iowa: 'IA', Illinois: 'IL', Missouri: 'MO', Kansas: 'KS', Nebraska: 'NE', Minnesota: 'MN', Wisconsin: 'WI', Indiana: 'IN', Kentucky: 'KY', Ohio: 'OH', Texas: 'TX', Oklahoma: 'OK', Arkansas: 'AR', Tennessee: 'TN', Mississippi: 'MS', Alabama: 'AL', Georgia: 'GA', Florida: 'FL', California: 'CA', Oregon: 'OR', Washington: 'WA', Colorado: 'CO', 'South Dakota': 'SD', 'North Dakota': 'ND', Michigan: 'MI', Louisiana: 'LA', Maryland: 'MD', Pennsylvania: 'PA', 'New Jersey': 'NJ', 'New York': 'NY', Arizona: 'AZ', 'New Mexico': 'NM', Utah: 'UT', Nevada: 'NV', Idaho: 'ID', Montana: 'MT', Wyoming: 'WY', Virginia: 'VA', 'North Carolina': 'NC', 'South Carolina': 'SC', 'West Virginia': 'WV' };
+  const state = parts.find((p) => st[p]);
+  return state ? `${parts[0]}, ${st[state]}` : parts.slice(0, 2).join(', ');
+}
+function setPick(p) {
+  picked = p;
+  $('pick').textContent = `Selected: ${p.name}${p.place && p.place !== p.name ? ' (' + p.place + ')' : ''}`;
+  $('pick').className = 'status ok';
+  if (pickMarker) map.removeLayer(pickMarker);
+  pickMarker = L.circleMarker([p.lat, p.lng], { radius: 10, color: '#2ecc71', weight: 3 }).addTo(map);
+  map.flyTo([p.lat, p.lng], 7, { duration: 0.8 });
+}
+
+// ---------- trackings ----------
+function code() {
+  const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = '';
+  for (let i = 0; i < 6; i++) s += c[Math.floor(Math.random() * c.length)];
+  return all[s] ? code() : s;
+}
+function save() { localStorage.setItem(STORE, JSON.stringify(all)); renderList(); }
+function renderList() {
+  const keys = Object.keys(all).sort((a, b) => (all[b].updated || '').localeCompare(all[a].updated || ''));
+  $('list').innerHTML = keys.map((k) => `<button class="btn ${cur && cur.code === k ? 'on' : ''}" data-k="${k}">${esc(all[k].vehicle || 'Untitled')} <small style="color:var(--muted)">${k}${all[k].stock ? ' · #' + esc(all[k].stock) : ''}</small></button>`).join('') || '<div class="status">No trackings yet.</div>';
+  $('list').querySelectorAll('button').forEach((b) => b.onclick = () => open(b.dataset.k));
+}
+function open(k) {
+  cur = all[k]; $('editor').style.display = '';
+  $('code').textContent = k;
+  ['vehicle', 'color', 'stock', 'eta'].forEach((f) => $(f).value = cur[f] || '');
+  $('link').textContent = clientLink();
+  renderStops(); renderList();
+}
+['vehicle', 'color', 'stock', 'eta'].forEach((f) => $(f).addEventListener('input', () => { if (!cur) return; cur[f] = $(f).value.trim(); touch(); }));
+function touch() { cur.updated = new Date().toISOString(); save(); }
+$('new').onclick = () => {
+  const k = code();
+  const dest = VT.PRESETS[0];
+  all[k] = { code: k, vehicle: '', color: '', stock: '', eta: '', updated: new Date().toISOString(),
+    stops: [{ label: 'Arriving at McGrath Toyota', name: dest.name, place: dest.place, lat: dest.lat, lng: dest.lng, mode: 'truck', status: 'upcoming', date: '', note: '' }] };
+  save(); open(k); $('vehicle').focus();
+};
+
+// The last stop is always the destination. New updates are inserted before it.
+$('addStop').onclick = () => {
+  if (!cur) return;
+  if (!picked) return status('pick', 'Pick a location first (search, preset, or click the map).', 'err');
+  const s = { label: $('nLabel').value.trim() || 'In transit', name: picked.name, place: picked.place || picked.name, lat: +picked.lat.toFixed(5), lng: +picked.lng.toFixed(5),
+    mode: $('nMode').value, date: $('nDate').value || new Date().toISOString().slice(0, 10), note: $('nNote').value.trim(), status: 'current' };
+  const dest = cur.stops[cur.stops.length - 1];
+  const isDest = VT.miles(s, dest) < 3;
+  if (isDest) { Object.assign(dest, { label: s.label, date: s.date, note: s.note, mode: s.mode }); setLatest(cur.stops.length - 1); }
+  else { cur.stops.splice(cur.stops.length - 1, 0, s); setLatest(cur.stops.length - 2); }
+  ['nLabel', 'nSearch', 'nNote'].forEach((f) => $(f).value = ''); $('nPreset').value = ''; picked = null;
+  if (pickMarker) map.removeLayer(pickMarker);
+  status('pick', 'Added. Publish when ready.', 'ok');
+  touch(); renderStops();
+};
+function setLatest(i) {
+  cur.stops.forEach((s, j) => s.status = j < i ? 'done' : j === i ? 'current' : 'upcoming');
+}
+function renderStops() {
+  const ci = VT.currentIndex(cur.stops);
+  const lastI = cur.stops.length - 1;
+  $('stops').innerHTML = cur.stops.map((s, i) => `
+    <div class="stop ${s.status === 'current' ? 'cur' : ''}">
+      <div class="hd"><b>${i + 1}. ${esc(s.place)}</b><small>${i === lastI ? 'Destination' : VT.MODES[s.mode] || ''}</small></div>
+      <div class="row">
+        <div><label>Status</label><input data-i="${i}" data-f="label" list="labels" value="${esc(s.label)}"></div>
+        <div><label>Date</label><input data-i="${i}" data-f="date" type="date" value="${esc(s.date)}"></div>
+      </div>
+      <label>Note</label><input data-i="${i}" data-f="note" value="${esc(s.note)}">
+      <div class="btns">
+        <button class="btn sm ${s.status === 'current' ? 'red' : ''}" data-a="latest" data-i="${i}">${s.status === 'current' ? 'Latest' : 'Make latest'}</button>
+        ${i > 0 && i < lastI ? `<button class="btn sm" data-a="up" data-i="${i}">&uarr;</button>` : ''}
+        ${i < lastI - 1 ? `<button class="btn sm" data-a="down" data-i="${i}">&darr;</button>` : ''}
+        ${i < lastI ? `<button class="btn sm" data-a="rm" data-i="${i}">Remove</button>` : ''}
+      </div>
+    </div>`).join('');
+  $('stops').querySelectorAll('input').forEach((el) => el.addEventListener('input', () => { cur.stops[el.dataset.i][el.dataset.f] = el.value; touch(); drawMap(); }));
+  $('stops').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    const i = +b.dataset.i, st = cur.stops;
+    if (b.dataset.a === 'latest') setLatest(i);
+    if (b.dataset.a === 'rm') { st.splice(i, 1); setLatest(Math.min(VT.currentIndex(st), st.length - 1)); }
+    if (b.dataset.a === 'up') [st[i - 1], st[i]] = [st[i], st[i - 1]];
+    if (b.dataset.a === 'down') [st[i + 1], st[i]] = [st[i], st[i + 1]];
+    if (b.dataset.a === 'up' || b.dataset.a === 'down') setLatest(VT.currentIndex(st));
+    touch(); renderStops();
+  });
+  drawMap();
+}
+function drawMap() {
+  if (routeLayer) map.removeLayer(routeLayer);
+  routeLayer = VT.drawRoute(map, cur.stops);
+  VT.fit(map, cur.stops);
+}
+
+// ---------- publish ----------
+function clientLink() {
+  const base = location.href.replace(/admin\.html.*$/, '').replace(/[?#].*$/, '');
+  return `${base}?v=${cur.code}`;
+}
+function payload() {
+  const { code, vehicle, color, stock, eta, updated, stops } = cur;
+  return JSON.stringify({ code, vehicle, color, stock, eta, updated, stops }, null, 2);
+}
+function status(id, msg, cls = '') { $(id).textContent = msg; $(id).className = 'status ' + cls; }
+$('copy').onclick = async () => { await navigator.clipboard.writeText(clientLink()); status('pubStatus', 'Link copied.', 'ok'); };
+$('download').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([payload()], { type: 'application/json' }));
+  a.download = `${cur.code}.json`; a.click();
+  status('pubStatus', `Upload ${cur.code}.json into the vehicles folder of the repo.`, 'ok');
+};
+$('publish').onclick = async () => {
+  if (!gh.token || !gh.owner || !gh.repo) { $('setup').open = true; return status('pubStatus', 'Add your GitHub settings below first.', 'err'); }
+  status('pubStatus', 'Publishing…');
+  const path = `contents/vehicles/${cur.code}.json`;
+  try {
+    let sha;
+    const g = await api(`${path}?ref=${gh.branch}`);
+    if (g.ok) sha = (await g.json()).sha;
+    const r = await api(path, { method: 'PUT', body: JSON.stringify({ message: `Update tracking ${cur.code}`, content: b64(payload()), branch: gh.branch, ...(sha ? { sha } : {}) }) });
+    if (!r.ok) throw new Error((await r.json()).message || r.status);
+    status('pubStatus', 'Published. The client page updates in about a minute.', 'ok');
+  } catch (e) { status('pubStatus', 'Publish failed: ' + e.message, 'err'); }
+};
+$('del').onclick = async () => {
+  if (!confirm(`Delete tracking ${cur.code}? This removes it here and from GitHub.`)) return;
+  if (gh.token) {
+    const g = await api(`contents/vehicles/${cur.code}.json?ref=${gh.branch}`);
+    if (g.ok) { const { sha } = await g.json(); await api(`contents/vehicles/${cur.code}.json`, { method: 'DELETE', body: JSON.stringify({ message: `Remove tracking ${cur.code}`, sha, branch: gh.branch }) }); }
+  }
+  delete all[cur.code]; cur = null; $('editor').style.display = 'none';
+  if (routeLayer) map.removeLayer(routeLayer);
+  save();
+};
+$('refresh').onclick = async () => {
+  if (!gh.token) { $('setup').open = true; return; }
+  const r = await api(`contents/vehicles?ref=${gh.branch}`);
+  if (!r.ok) return alert('Could not read the vehicles folder.');
+  for (const f of (await r.json()).filter((f) => f.name.endsWith('.json'))) {
+    const k = f.name.replace('.json', '');
+    if (k === 'DEMO01') continue;
+    const fr = await api(`contents/vehicles/${f.name}?ref=${gh.branch}`);
+    const remote = JSON.parse(unb64((await fr.json()).content));
+    if (!all[k] || (remote.updated || '') > (all[k].updated || '')) all[k] = remote;
+  }
+  save();
+};
+
+renderList();
+</script>
+</body>
+</html>
