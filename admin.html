@@ -107,8 +107,11 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       </div>
 
       <div class="card">
-        <h3>Client link</h3>
-        <div class="linkbox"><code id="link"></code><button class="btn sm" id="copy">Copy</button></div>
+        <h3>Send to client</h3>
+        <label>Client first name</label><input id="cName" placeholder="First name" autocomplete="off">
+        <label>Text message</label><textarea id="cMsg" rows="4" style="width:100%;font:15px var(--font);color:#fff;background:#0d0d11;border:1px solid var(--line);border-radius:10px;padding:11px 12px;resize:vertical"></textarea>
+        <div class="btns"><button class="btn red" id="copyMsg">Copy message</button><button class="btn sm" id="copy">Copy link only</button></div>
+        <div class="linkbox"><code id="link"></code></div>
         <div class="status" id="pubStatus"></div>
         <div class="btns"><button class="btn sm" id="del">Delete this vehicle</button></div>
       </div>
@@ -369,6 +372,7 @@ function render() {
   }).join('');
   $('hist').querySelectorAll('.x').forEach((b) => b.onclick = () => removeStop(+b.dataset.i));
   $('link').textContent = `${location.href.replace(/admin\.html.*$/, '').replace(/[?#].*$/, '')}?v=${cur.code}`;
+  refreshMsg();
   drawMap();
 }
 function open(k) {
@@ -377,6 +381,7 @@ function open(k) {
   if (cur.stops.length > 1 && !cur.stops[0].origin) cur.stops[0].origin = true;
   const d = cur.stops[cur.stops.length - 1]; if (d.status !== 'current') d.mode = 'rail';
   $('editor').style.display = '';
+  $('cName').value = ''; msgEdited = false;
   ['vehicle', 'color', 'eta'].forEach((f) => $(f).value = cur[f] || '');
   $('vin').value = cur.vin || (cur.temp ? '' : cur.code);
   status('vinMsg', cur.temp ? 'Enter the VIN. The tracking code is its last 6.' : `Tracking code: ${cur.code}`, cur.temp ? 'err' : '');
@@ -428,6 +433,21 @@ $('vin').addEventListener('change', applyVin);
 $('vin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vin').blur(); } });
 Object.entries(RailRoute.RAILROADS).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v; $('nowRR').appendChild(o); });
 $('copy').onclick = async () => { await navigator.clipboard.writeText($('link').textContent); status('pubStatus', 'Link copied.', 'ok'); };
+// Pre-written text for the client. The name is only used here, never saved or published.
+let msgEdited = false;
+function buildMsg() {
+  if (!cur) return '';
+  const name = $('cName').value.trim();
+  const veh = cur.vehicle ? `your ${cur.vehicle}` : 'your new Toyota';
+  const st = cur.stops, ci = VT.currentIndex(st), here = st[ci];
+  const arrived = st.length > 1 && ci === st.length - 1;
+  const where = arrived ? ' It just arrived at McGrath Toyota.' : (st.length > 1 && here ? ` It's in ${here.place} right now.` : '');
+  return `${name ? 'Hi ' + name + ', h' : 'H'}ere's a live tracker for ${veh} so you can follow it on its way to McGrath Toyota.${where}\n${$('link').textContent}\nJosh at McGrath Toyota`;
+}
+function refreshMsg() { if (!msgEdited) $('cMsg').value = buildMsg(); }
+$('cName').addEventListener('input', () => { msgEdited = false; refreshMsg(); });
+$('cMsg').addEventListener('input', () => { msgEdited = true; });
+$('copyMsg').onclick = async () => { await navigator.clipboard.writeText($('cMsg').value); status('pubStatus', 'Message copied. Paste it into your text to the client.', 'ok'); };
 async function deleteVehicle(k) {
   const v = all[k]; if (!v) return;
   if (!confirm(`Delete ${v.vehicle || 'Untitled'} (${k})? This removes it here and from the client page.`)) return;
