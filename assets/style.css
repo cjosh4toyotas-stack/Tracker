@@ -89,3 +89,8 @@ h1{font-size:clamp(26px,4.2vw,42px);line-height:1.08;margin:6px 0 4px;font-weigh
 .stagenote{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;padding:12px 14px;margin:10px 0 16px;font-size:14.5px;color:#ddd}
 .stagenote small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
 @media (max-width:720px){.stg{font-size:10.5px}.stg i{width:26px;height:26px}.stg:before{top:11px}}
+
+.step.ghost{cursor:default}
+.step.ghost .dot{background:#050507;border:1px solid #2a2a33;color:#3d3d46}
+.step.ghost b{color:#6b6b75;font-weight:600}
+.step.ghost .dt{color:#55555f}

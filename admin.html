@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=11">
+<link rel="stylesheet" href="assets/style.css?v=12">
 <style>
 .grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -92,7 +92,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       <div class="card">
         <h3><span class="num">3</span>Where it is now</h3>
         <p class="hint">Enter the latest location from Toyota's system. Train legs follow the rail lines automatically.</p>
-        <label>Stage</label><select id="nowStage"><option value="rail">On the train</option><option value="yard">At the rail yard</option><option value="truck">On the truck</option></select>
+        <label>Stage</label><select id="nowStage"><option value="rail">On the train</option><option value="yard">Arrival at the Logistics Hub</option><option value="processing">Processing at the Logistics Hub</option><option value="truck">On Truck for Delivery</option></select>
         <label>Location</label><div class="ac"><input id="nowIn" placeholder="Whitefish, MT" autocomplete="off"></div>
         <div class="row">
           <div><label>Date</label><input id="nowDate" type="date"></div>
@@ -135,8 +135,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=11"></script>
-<script src="assets/railroute.js?v=11"></script>
+<script src="assets/common.js?v=12"></script>
+<script src="assets/railroute.js?v=12"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;

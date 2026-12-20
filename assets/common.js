@@ -24,8 +24,9 @@ window.VT = (function () {
   const STAGES = [
     { key: 'origin', short: 'Origin', label: 'Left the origin', note: 'Your vehicle has left where it started and is headed for the rail line.' },
     { key: 'rail', short: 'On the train', label: 'On the train', note: 'Your vehicle is riding the train toward a rail yard closer to Iowa City.' },
-    { key: 'yard', short: 'At the rail yard', label: 'At the rail yard', note: 'Your vehicle is off the train and waiting at the rail yard to be loaded on a truck.' },
-    { key: 'truck', short: 'On the truck', label: 'On the truck', note: 'Your vehicle is on a car hauler for the last stretch to McGrath Toyota.' },
+    { key: 'yard', short: 'At the Logistics Hub', label: 'Arrival at the Logistics Hub', note: '' },
+    { key: 'processing', short: 'Processing', label: 'Processing at the Logistics Hub', note: '' },
+    { key: 'truck', short: 'On the truck', label: 'On Truck for Delivery', note: '' },
     { key: 'arrived', short: 'At McGrath', label: 'Arrived at McGrath Toyota', note: 'Your vehicle is here at McGrath Toyota.' }
   ];
   function stageOf(stops, i) {
