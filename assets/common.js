@@ -144,7 +144,8 @@ window.VT = (function () {
       if (done) {
         L.polyline(pts, { color: '#EB0A1E', weight: 9, opacity: 0.25 }).addTo(g);
         L.polyline(pts, { color: '#ff2a3d', weight: 4, opacity: 1 }).addTo(g);
-      } else {
+      } else if (stops[i].path && stops[i].path.length > 1) {
+        // Only draw legs ahead when they follow real track; no straight guess lines.
         L.polyline(pts, { color: '#ffffff', weight: 3, opacity: 0.85, dashArray: truck ? '2 8' : '10 10' }).addTo(g);
       }
     }

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=16">
+<link rel="stylesheet" href="assets/style.css?v=17">
 </head>
 <body>
 <header class="top">
@@ -20,7 +20,7 @@
 <main id="app" class="wrap"><div class="msg">Loading your vehicle&hellip;</div></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=16"></script>
+<script src="assets/common.js?v=17"></script>
 <script>
 (async function () {
   const app = document.getElementById('app');
@@ -98,7 +98,7 @@
       </div>
     </div>
     <div class="legend">
-      <span><i></i>Traveled</span><span><i class="d"></i>Planned rail route</span><span><i class="t"></i>Truck</span>
+      <span><i></i>Traveled</span>${VT.planned(stops, d.hub) ? '<span><i class="d"></i>Planned rail route</span><span><i class="t"></i>Truck to McGrath</span>' : ''}
     </div>
 
     <section class="timeline">
