@@ -73,7 +73,13 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         <h3><span class="num">1</span>Vehicle</h3>
         <label>Vehicle</label><input id="vehicle" placeholder="2027 RAV4 Limited AWD">
         <div class="row">
-          <div><label>Color</label><input id="color" placeholder="Storm Cloud"></div>
+          <div><label>Color (window sticker name)</label><input id="color" list="tcolors" placeholder="Midnight Black Metallic" autocomplete="off"><datalist id="tcolors">
+            <option>Midnight Black Metallic</option><option>Ice Cap</option><option>Wind Chill Pearl</option><option>Blizzard Pearl</option>
+            <option>Celestial Silver Metallic</option><option>Magnetic Gray Metallic</option><option>Underground</option><option>Storm Cloud</option>
+            <option>Meteor Shower</option><option>Everest</option><option>Urban Rock</option><option>Supersonic Red</option>
+            <option>Ruby Flare Pearl</option><option>Blueprint</option><option>Heritage Blue</option><option>Lunar Rock</option>
+            <option>Cavalry Blue</option><option>Solar Octane</option><option>Terra</option><option>Mudbath</option><option>Wave Maker</option>
+          </datalist></div>
           <div><label>VIN</label><input id="vin" placeholder="Full VIN" autocomplete="off" style="text-transform:uppercase" maxlength="17"></div>
         </div>
         <div class="status" id="vinMsg"></div>
