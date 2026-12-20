@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=7">
+<link rel="stylesheet" href="assets/style.css?v=8">
 </head>
 <body>
 <header class="top">
@@ -20,7 +20,7 @@
 <main id="app" class="wrap"><div class="msg">Loading your vehicle&hellip;</div></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=7"></script>
+<script src="assets/common.js?v=8"></script>
 <script>
 (async function () {
   const app = document.getElementById('app');
@@ -80,7 +80,7 @@
       <h2>Trip updates</h2>
       ${stops.map((s, i) => `
         <div class="step ${i < cur ? 'done' : i === cur ? 'here' : 'next'}" data-i="${i}">
-          <div class="dot">${svg(i === last ? 'dealer' : (s.mode || 'rail'))}</div>
+          <div class="dot">${i === 0 ? '<img src="assets/toyota-logo.png" alt="" style="width:100%;height:100%;border-radius:50%">' : svg(i === last ? 'dealer' : (s.mode || 'rail'))}</div>
           <div>
             <b>${esc(s.label || s.name)}${i === cur ? '<span class="tag">Latest</span>' : ''}</b>
             <div class="pl">${esc(s.place || s.name || '')}</div>

@@ -111,9 +111,11 @@ window.VT = (function () {
       const last = i === stops.length - 1;
       const state = i < cur ? 'done' : i === cur ? 'here' : 'next';
       const kind = last ? 'dealer' : (s.mode || 'rail');
-      const html = `<div class="vt-pin vt-${state}${last ? ' vt-dest' : ''}">${svg(kind)}${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`;
+      const html = i === 0
+        ? `<div class="vt-pin vt-origin"><img src="assets/toyota-logo.png" alt="Toyota">${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`
+        : `<div class="vt-pin vt-${state}${last ? ' vt-dest' : ''}">${svg(kind)}${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`;
       const m = L.marker([s.lat, s.lng], {
-        icon: L.divIcon({ html, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }),
+        icon: L.divIcon({ html, className: '', iconSize: i === 0 ? [40, 40] : [34, 34], iconAnchor: i === 0 ? [20, 20] : [17, 17] }),
         zIndexOffset: state === 'here' ? 1000 : last ? 500 : 0
       }).addTo(g);
       const date = s.date ? `<div class="vt-pop-date">${fmtDate(s.date)}</div>` : '';
