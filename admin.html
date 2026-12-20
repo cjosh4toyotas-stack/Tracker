@@ -271,8 +271,8 @@ async function commit(msg) {
   if (!gh.token) { status('pubStatus', 'Saved in this browser. Add GitHub settings below to publish to the client page.', 'err'); return; }
   status('pubStatus', 'Publishing…');
   const path = `contents/vehicles/${cur.code}.json`;
-  const { code: c, vehicle, color, eta, updated, stops } = cur;
-  const body = JSON.stringify({ code: c, vehicle, color, eta, updated, stops }, null, 1);
+  const { code: c, vehicle, color, vin, eta, updated, stops } = cur;
+  const body = JSON.stringify({ code: c, vehicle, color, vin, eta, updated, stops }, null, 1);
   try {
     let sha; const g = await api(`${path}?ref=${gh.branch}`); if (g.ok) sha = (await g.json()).sha;
     const r = await api(path, { method: 'PUT', body: JSON.stringify({ message: msg || `Update ${cur.code}`, content: b64(body), branch: gh.branch, ...(sha ? { sha } : {}) }) });
@@ -418,7 +418,7 @@ async function applyVin() {
   if (!k) return status('vinMsg', 'That doesn\'t look like a VIN. Enter the full VIN or at least the last 6.', 'err');
   cur.vin = raw;
   const old = cur.code;
-  if (k === old) { saveLocal(); return status('vinMsg', `Tracking code: ${k}`); }
+  if (k === old) { status('vinMsg', `Tracking code: ${k}`); return commit(`VIN ${k}`); }
   if (all[k]) return status('vinMsg', `${k} is already in your list.`, 'err');
   const published = !cur.temp && cur.stops.length > 1;
   if (published && !confirm(`Change the tracking code from ${old} to ${k}? The old client link will stop working, so send the client the new one.`)) { $('vin').value = cur.vin = ''; return; }

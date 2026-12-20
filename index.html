@@ -79,7 +79,7 @@
     <section class="hero">
       <div class="eyebrow">${arrived ? 'Arrived' : 'On the way'}</div>
       <h1>${esc(d.vehicle || 'Your new Toyota')}</h1>
-      <div class="sub">${[d.color, d.code && d.code !== 'DEMO01' ? 'VIN ending ' + d.code : ''].filter(Boolean).map(esc).join(' &middot; ')}</div>
+      <div class="sub">${[d.color, d.vin && d.vin.length === 17 ? 'VIN ' + d.vin : (d.code && d.code !== 'DEMO01' ? 'VIN ending ' + d.code : '')].filter(Boolean).map(esc).join(' &middot; ')}</div>
       ${stops.length > 1 ? `<div class="origin">Started at <b>${esc(stops[0].name)}</b>${stops[0].place && stops[0].place !== stops[0].name ? ', ' + esc(stops[0].place) : ''}${stops[0].date ? ' on ' + fmtDate(stops[0].date) : ''} &middot; <b>${Math.round(p.traveled).toLocaleString()}</b> miles traveled</div>` : ''}
       <div class="stats">
         <div class="stat"><small>Current location</small><span>${esc(here.place || here.name || '')}</span></div>
