@@ -282,16 +282,30 @@ async function rerouteAll() { for (let i = 1; i < cur.stops.length; i++) if (cur
 async function commit(msg) {
   saveLocal(); render();
   if (cur.temp) return;
-  if (!gh.token) { status('pubStatus', 'Saved in this browser. Add GitHub settings below to publish to the client page.', 'err'); return; }
+  if (!gh.token) {
+    const m = 'NOT PUBLISHED. This browser isn\'t connected to GitHub. Open GitHub settings at the bottom and paste your token.';
+    status('pubStatus', m, 'err'); status('msg', m, 'err'); $('setup').open = true; return;
+  }
   status('pubStatus', 'Publishing…');
   const path = `contents/vehicles/${cur.code}.json`;
   const { code: c, vehicle, color, vin, eta, updated, stops, hub } = cur;
   const pubHub = hub ? { lat: hub.lat, lng: hub.lng, path: hub.path, miles: hub.miles } : undefined; // no hub name or city published
   const body = JSON.stringify({ code: c, vehicle, color, vin, eta, updated, hub: pubHub, stops }, null, 1);
   try {
-    let sha; const g = await api(`${path}?ref=${gh.branch}`); if (g.ok) sha = (await g.json()).sha;
+    let sha; const g = await api(`${path}?ref=${gh.branch}`);
+    if (g.ok) {
+      const gj = await g.json(); sha = gj.sha;
+      const remote = JSON.parse(unb64(gj.content));
+      // Never overwrite a newer version saved from another browser.
+      if (cur._remote && remote.updated && remote.updated > cur._remote) {
+        const keep = cur.code; all[keep] = mergeRemote(remote, all[keep]); localStorage.setItem(STORE, JSON.stringify(all)); open(keep);
+        const m = 'This vehicle was updated from another browser. Loaded the latest version, re-enter your last change.';
+        status('msg', m, 'err'); status('pubStatus', m, 'err'); return;
+      }
+    }
     const r = await api(path, { method: 'PUT', body: JSON.stringify({ message: msg || `Update ${cur.code}`, content: b64(body), branch: gh.branch, ...(sha ? { sha } : {}) }) });
     if (!r.ok) throw new Error((await r.json()).message || r.status);
+    cur._remote = cur.updated; localStorage.setItem(STORE, JSON.stringify(all));
     status('pubStatus', 'Published. The client page updates in about a minute.', 'ok');
   } catch (e) { status('pubStatus', 'Publish failed: ' + e.message, 'err'); }
 }
@@ -502,19 +516,37 @@ async function deleteVehicle(k) {
   localStorage.setItem(STORE, JSON.stringify(all)); renderList();
 }
 $('del').onclick = () => cur && deleteVehicle(cur.code);
-$('refresh').onclick = async () => {
-  if (!gh.token) { $('setup').open = true; return; }
+// GitHub is the master copy. Local copies only fill in what isn't published (hub name/city).
+function mergeRemote(remote, local) {
+  const v = { ...remote, _remote: remote.updated };
+  if (v.hub && local && local.hub && Math.abs(local.hub.lat - v.hub.lat) < 1e-3 && Math.abs(local.hub.lng - v.hub.lng) < 1e-3) {
+    v.hub = { ...v.hub, name: local.hub.name, place: local.hub.place };
+  }
+  return v;
+}
+async function syncFromGitHub(quiet) {
+  if (!gh.token) { $('setup').open = true; if (!quiet) status('ghStatus', 'Add your token to load vehicles from GitHub.', 'err'); return; }
   const r = await api(`contents/vehicles?ref=${gh.branch}`);
-  if (!r.ok) return alert('Could not read the vehicles folder.');
+  if (!r.ok) { status('ghStatus', 'Could not read vehicles from GitHub. Check the token.', 'err'); return; }
   for (const f of (await r.json()).filter((f) => f.name.endsWith('.json'))) {
     const k = f.name.replace('.json', ''); if (k === 'DEMO01') continue;
     const fr = await api(`contents/vehicles/${f.name}?ref=${gh.branch}`);
     const remote = JSON.parse(unb64((await fr.json()).content));
-    if (!all[k] || (remote.updated || '') > (all[k].updated || '')) all[k] = remote;
+    all[k] = mergeRemote(remote, all[k]);
   }
-  localStorage.setItem(STORE, JSON.stringify(all)); renderList();
-};
+  localStorage.setItem(STORE, JSON.stringify(all));
+  renderList();
+  if (cur && all[cur.code]) open(cur.code);
+}
+$('refresh').onclick = () => syncFromGitHub();
 renderList();
+if (gh.token) syncFromGitHub(true);
+else {
+  const b = document.createElement('div');
+  b.style.cssText = 'background:#7a0a14;color:#fff;padding:12px 20px;font-weight:700;text-align:center';
+  b.textContent = 'This browser is not connected to GitHub, so updates here will NOT reach the client page. Paste your token under GitHub settings at the bottom.';
+  document.body.insertBefore(b, document.body.children[1]);
+}
 </script>
 </body>
 </html>
