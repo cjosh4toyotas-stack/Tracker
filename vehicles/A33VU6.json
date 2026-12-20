@@ -4,7 +4,7 @@
  "color": "Black",
  "stock": "",
  "eta": "",
- "updated": "2026-12-20T04:28:56.868Z",
+ "updated": "2026-12-20T04:30:04.373Z",
  "stops": [
   {
    "label": "Origin",
@@ -16,6 +16,18 @@
    "mode": "start",
    "origin": true,
    "date": "",
+   "note": "",
+   "status": "done"
+  },
+  {
+   "label": "In transit by rail",
+   "name": "Whitefish",
+   "place": "Whitefish, MT",
+   "lat": 48.4108,
+   "lng": -114.33462,
+   "mode": "rail",
+   "rr": "",
+   "date": "2026-12-19",
    "note": "",
    "status": "current"
   },
