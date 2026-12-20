@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=14">
+<link rel="stylesheet" href="assets/style.css?v=15">
 </head>
 <body>
 <header class="top">
@@ -20,7 +20,7 @@
 <main id="app" class="wrap"><div class="msg">Loading your vehicle&hellip;</div></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=14"></script>
+<script src="assets/common.js?v=15"></script>
 <script>
 (async function () {
   const app = document.getElementById('app');
@@ -82,7 +82,7 @@
       <div class="sub">${[d.color, d.vin && d.vin.length === 17 ? 'VIN ' + d.vin : (d.code && d.code !== 'DEMO01' ? 'VIN ending ' + d.code : '')].filter(Boolean).map(esc).join(' &middot; ')}</div>
       ${stops.length > 1 ? `<div class="origin">Started at <b>${esc(stops[0].name)}</b>${stops[0].place && stops[0].place !== stops[0].name ? ', ' + esc(stops[0].place) : ''}${stops[0].date ? ' on ' + fmtDate(stops[0].date) : ''} &middot; <b>${Math.round(p.traveled).toLocaleString()}</b> miles traveled</div>` : ''}
       <div class="stats">
-        <div class="stat"><small>Current location</small><span>${esc(here.place || here.name || '')}</span></div>
+        <div class="stat"><small>${!arrived && cur > 0 && VT.stageOf(stops, cur) === 'rail' ? 'Last sighted' : 'Current location'}</small><span>${esc(here.place || here.name || '')}</span></div>
         <div class="stat"><small>Status</small><span>${esc(here.label || '')}</span></div>
         <div class="stat"><small>Miles to go</small><span>${arrived ? '0' : remaining.toLocaleString()}</span></div>
         <div class="stat eta"><small>${arrived ? 'Arrived' : 'Estimated arrival'}</small><span>${arrived ? fmtDate(here.date) || 'Here now' : (d.eta ? fmtDate(d.eta) : 'To be confirmed')}</span></div>
@@ -109,7 +109,7 @@
           <div class="dot">${i === 0 ? '<img src="assets/toyota-logo.png" alt="" style="width:100%;height:100%;border-radius:50%">' : svg(i === last ? 'dealer' : i < cur ? 'check' : (s.mode || 'rail'))}</div>
           <div>
             <b>${esc(s.label || s.name)}${i === cur ? '<span class="tag">Latest</span>' : ''}</b>
-            <div class="pl">${esc(s.place || s.name || '')}</div>
+            <div class="pl">${i > 0 && i !== last && VT.stageOf(stops, i) === 'rail' ? 'Sighted at ' : ''}${esc(s.place || s.name || '')}</div>
             ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
           </div>
           <div class="dt">${s.date ? fmtDate(s.date) : (i > cur ? 'Upcoming' : '')}</div>
