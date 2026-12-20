@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=6">
+<link rel="stylesheet" href="assets/style.css?v=7">
 <style>
 .grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -130,8 +130,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=6"></script>
-<script src="assets/railroute.js?v=6"></script>
+<script src="assets/common.js?v=7"></script>
+<script src="assets/railroute.js?v=7"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
@@ -306,6 +306,12 @@ $('nowBtn').onclick = () => withBusy(async () => {
   const p = picked('nowIn') || await lookup(q); if (!p) return status('msg', `Couldn't find "${q}". Try "City, ST".`, 'err');
   const s = { label: 'In transit by rail', ...p, mode: 'rail', rr: $('nowRR').value, date: $('nowDate').value || today(), note: '', status: 'current' };
   const last = cur.stops.length - 1;
+  const ci = VT.currentIndex(cur.stops), now = cur.stops[ci];
+  if (now && VT.miles(now, s) < 5) {
+    now.date = s.date; $('nowIn').value = '';
+    status('msg', `Still at ${now.place}. Updated the date.`, 'ok');
+    return commit(`Date ${cur.code}`);
+  }
   cur.stops.splice(last, 0, s);
   setLatest(last);
   await routeLeg(last);
@@ -333,7 +339,8 @@ async function removeStop(i) {
     const ci = st.findIndex((s) => s.status === 'current');
     setLatest(ci >= 0 ? ci : Math.max(0, st.length - 2));
     if (st[st.length - 1].status !== 'current') { st[st.length - 1].label = 'Arriving at McGrath Toyota'; st[st.length - 1].date = ''; }
-    if (i > 0 && i < st.length) await routeLeg(i);
+    if (i > 0 && i < st.length && st[i].status !== 'upcoming') await routeLeg(i);
+    else if (i < st.length) { delete st[i].path; delete st[i].miles; }
     status('msg', 'Removed.', 'ok');
     await commit(`Edit ${cur.code}`);
   });

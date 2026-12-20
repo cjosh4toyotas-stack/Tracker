@@ -20,31 +20,46 @@ window.RailRoute = (function () {
     return j;
   }
 
-  // Download every usable segment inside the box around both points.
+  async function retry(fn, n = 3) {
+    for (let i = 0; ; i++) { try { return await fn(); } catch (e) { if (i >= n - 1) throw e; await new Promise((r) => setTimeout(r, 800 * (i + 1))); } }
+  }
+
+  // Download every usable segment in a corridor of tiles along the line between the points.
   async function fetchSegments(a, b, onProgress) {
-    const spanX = Math.abs(a[0] - b[0]), spanY = Math.abs(a[1] - b[1]);
-    const pad = Math.max(0.6, 0.18 * Math.max(spanX, spanY));
-    const env = [Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.max(a[0], b[0]) + pad, Math.max(a[1], b[1]) + pad].join(',');
-    const common = {
-      where: "NET NOT IN ('A','X')", geometry: env, geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects'
-    };
-    const { count } = await query({ ...common, returnCountOnly: true });
-    const pages = Math.ceil(count / 2000), feats = [];
-    let done = 0;
-    const offsets = Array.from({ length: pages }, (_, i) => i * 2000);
+    const len = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const half = Math.max(1.0, 0.22 * len);           // corridor half-width in degrees
+    const step = 1.5;                                  // tile size in degrees
+    const minX = Math.min(a[0], b[0]) - half, maxX = Math.max(a[0], b[0]) + half;
+    const minY = Math.min(a[1], b[1]) - half, maxY = Math.max(a[1], b[1]) + half;
+    const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+    const distToLine = (x, y) => { let t = ((x - a[0]) * dx + (y - a[1]) * dy) / L2; t = Math.max(0, Math.min(1, t)); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
+    const tiles = [];
+    for (let x = minX; x < maxX; x += step) for (let y = minY; y < maxY; y += step) {
+      const cx = x + step / 2, cy = y + step / 2;
+      if (distToLine(cx, cy) <= half + step * 0.71) tiles.push([x, y, Math.min(x + step, maxX), Math.min(y + step, maxY)].join(','));
+    }
+    const where = "NET NOT IN ('A','X')";
+    const jobs = [];
+    // count per tile first, then page
+    await Promise.all(tiles.map(async (env) => {
+      const { count } = await retry(() => query({ where, geometry: env, geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', returnCountOnly: true }));
+      for (let off = 0; off < count; off += 2000) jobs.push({ env, off });
+    }));
+    const seen = new Set(), feats = []; let done = 0;
     async function worker() {
-      while (offsets.length) {
-        const off = offsets.shift();
-        const j = await query({
-          ...common, outFields: 'FRFRANODE,TOFRANODE,MILES,NET,RROWNER1,RROWNER2,RROWNER3,TRKRGHTS1,TRKRGHTS2,TRKRGHTS3,TRKRGHTS4',
+      while (jobs.length) {
+        const { env, off } = jobs.shift();
+        const j = await retry(() => query({
+          where, geometry: env, geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects',
+          outFields: 'OBJECTID,FRFRANODE,TOFRANODE,MILES,NET,RROWNER1,RROWNER2,RROWNER3,TRKRGHTS1,TRKRGHTS2,TRKRGHTS3,TRKRGHTS4',
           returnGeometry: true, outSR: '4326', geometryPrecision: 5, maxAllowableOffset: 0.0008,
           orderByFields: 'OBJECTID', resultOffset: off, resultRecordCount: 2000
-        });
-        feats.push(...j.features);
-        done++; onProgress && onProgress(done, pages);
+        }));
+        for (const f of j.features) { const id = f.attributes.OBJECTID; if (!seen.has(id)) { seen.add(id); feats.push(f); } }
+        done++; onProgress && onProgress(done, done + jobs.length);
       }
     }
-    await Promise.all(Array.from({ length: Math.min(8, pages) }, worker));
+    await Promise.all(Array.from({ length: 8 }, worker));
     return feats;
   }
 
