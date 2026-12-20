@@ -65,22 +65,18 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     <div class="card">
       <h3>Vehicles</h3>
       <div id="list"></div>
-      <label>New vehicle: VIN (or just the last 6)</label>
-      <div class="inl"><input id="newVin" placeholder="e.g. 123456" autocomplete="off" style="text-transform:uppercase"><button class="btn red" id="new">+ Add vehicle</button></div>
-      <div class="status" id="newMsg"></div>
-      <div class="btns"><button class="btn" id="refresh">Load from GitHub</button></div>
+      <div class="btns"><button class="btn red" id="new">+ New vehicle</button><button class="btn" id="refresh">Load from GitHub</button></div>
     </div>
 
     <div id="editor" style="display:none">
       <div class="card">
         <h3><span class="num">1</span>Vehicle</h3>
-        <label>Tracking code (last 6 of VIN)</label>
-        <div class="inl"><input id="vinCode" autocomplete="off" style="text-transform:uppercase"><button class="btn" id="vinBtn">Change</button></div>
         <label>Vehicle</label><input id="vehicle" placeholder="2027 RAV4 Limited AWD">
         <div class="row">
           <div><label>Color</label><input id="color" placeholder="Storm Cloud"></div>
-          <div><label>Stock #</label><input id="stock" placeholder="S26xxxx"></div>
+          <div><label>VIN</label><input id="vin" placeholder="Full VIN" autocomplete="off" style="text-transform:uppercase" maxlength="17"></div>
         </div>
+        <div class="status" id="vinMsg"></div>
         <label>Estimated arrival (leave blank if not confirmed)</label><input id="eta" type="date">
       </div>
 
@@ -267,11 +263,12 @@ async function routeLeg(i) {
 async function rerouteAll() { for (let i = 1; i < cur.stops.length; i++) if (cur.stops[i].status !== 'upcoming') await routeLeg(i); }
 async function commit(msg) {
   saveLocal(); render();
+  if (cur.temp) return;
   if (!gh.token) { status('pubStatus', 'Saved in this browser. Add GitHub settings below to publish to the client page.', 'err'); return; }
   status('pubStatus', 'Publishing…');
   const path = `contents/vehicles/${cur.code}.json`;
-  const { code: c, vehicle, color, stock, eta, updated, stops } = cur;
-  const body = JSON.stringify({ code: c, vehicle, color, stock, eta, updated, stops }, null, 1);
+  const { code: c, vehicle, color, eta, updated, stops } = cur;
+  const body = JSON.stringify({ code: c, vehicle, color, eta, updated, stops }, null, 1);
   try {
     let sha; const g = await api(`${path}?ref=${gh.branch}`); if (g.ok) sha = (await g.json()).sha;
     const r = await api(path, { method: 'PUT', body: JSON.stringify({ message: msg || `Update ${cur.code}`, content: b64(body), branch: gh.branch, ...(sha ? { sha } : {}) }) });
@@ -288,6 +285,7 @@ async function withBusy(fn) {
 
 // Set / change origin
 $('originBtn').onclick = () => withBusy(async () => {
+  if (cur.temp) { $('vin').focus(); return status('msg', 'Enter the VIN first (step 1).', 'err'); }
   const q = $('originIn').value.trim(); if (!q) return status('msg', 'Type where it started, like "Portland, OR".', 'err');
   status('msg', `Finding ${q}…`);
   const p = picked('originIn') || await lookup(q); if (!p) return status('msg', `Couldn't find "${q}". Try "City, ST".`, 'err');
@@ -354,7 +352,7 @@ async function removeStop(i) {
 // ---------- render ----------
 function renderList() {
   const keys = Object.keys(all).sort((a, b) => (all[b].updated || '').localeCompare(all[a].updated || ''));
-  $('list').innerHTML = keys.map((k) => `<div class="vrow"><button class="btn pick ${cur && cur.code === k ? 'on' : ''}" data-k="${k}">${esc(all[k].vehicle || 'Untitled')} <small style="color:var(--muted)">${k}${all[k].stock ? ' · #' + esc(all[k].stock) : ''}</small></button><button class="btn delv" data-k="${k}" title="Delete">&times;</button></div>`).join('') || '<div class="status">No vehicles yet.</div>';
+  $('list').innerHTML = keys.map((k) => `<div class="vrow"><button class="btn pick ${cur && cur.code === k ? 'on' : ''}" data-k="${k}">${esc(all[k].vehicle || 'Untitled')} <small style="color:var(--muted)">${all[k].temp ? 'needs VIN' : 'VIN …' + k}</small></button><button class="btn delv" data-k="${k}" title="Delete">&times;</button></div>`).join('') || '<div class="status">No vehicles yet.</div>';
   $('list').querySelectorAll('.pick').forEach((b) => b.onclick = () => open(b.dataset.k));
   $('list').querySelectorAll('.delv').forEach((b) => b.onclick = () => deleteVehicle(b.dataset.k));
 }
@@ -379,13 +377,14 @@ function open(k) {
   if (cur.stops.length > 1 && !cur.stops[0].origin) cur.stops[0].origin = true;
   const d = cur.stops[cur.stops.length - 1]; if (d.status !== 'current') d.mode = 'rail';
   $('editor').style.display = '';
-  ['vehicle', 'color', 'stock', 'eta'].forEach((f) => $(f).value = cur[f] || '');
-  $('vinCode').value = cur.code;
+  ['vehicle', 'color', 'eta'].forEach((f) => $(f).value = cur[f] || '');
+  $('vin').value = cur.vin || (cur.temp ? '' : cur.code);
+  status('vinMsg', cur.temp ? 'Enter the VIN. The tracking code is its last 6.' : `Tracking code: ${cur.code}`, cur.temp ? 'err' : '');
   $('nowDate').value = today(); status('msg', ''); status('pubStatus', '');
   renderList(); render();
 }
 let typing;
-['vehicle', 'color', 'stock', 'eta'].forEach((f) => $(f).addEventListener('input', () => {
+['vehicle', 'color', 'eta'].forEach((f) => $(f).addEventListener('input', () => {
   if (!cur) return; cur[f] = $(f).value.trim(); saveLocal();
   clearTimeout(typing); typing = setTimeout(() => commit(`Details ${cur.code}`), 1500);
 }));
@@ -395,33 +394,38 @@ function vin6(v) {
   const k = c.slice(-6);
   return /[IOQ]/.test(k) ? null : k;
 }
-$('newVin').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('new').click(); });
 $('new').onclick = () => {
-  const k = vin6($('newVin').value);
-  if (!k) return status('newMsg', 'Enter the VIN or at least its last 6 characters.', 'err');
-  status('newMsg', '');
-  $('newVin').value = '';
-  if (all[k]) { open(k); return status('newMsg', `${k} is already in your list, opened it.`, 'ok'); }
-  all[k] = { code: k, vehicle: '', color: '', stock: '', eta: '', updated: new Date().toISOString(), stops: [destStop()] };
-  localStorage.setItem(STORE, JSON.stringify(all)); open(k); $('vehicle').focus();
+  const k = 'NEW' + code().slice(0, 3);
+  all[k] = { code: k, temp: true, vehicle: '', color: '', vin: '', eta: '', updated: new Date().toISOString(), stops: [destStop()] };
+  localStorage.setItem(STORE, JSON.stringify(all)); open(k); $('vin').focus();
 };
-// Change an existing vehicle's code to the last 6 of its VIN (moves the client page to the new link)
-$('vinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('vinBtn').click(); });
-$('vinBtn').onclick = async () => {
-  const k = vin6($('vinCode').value), old = cur.code;
-  if (!k) return status('pubStatus', 'Tracking code must be the last 6 of the VIN.', 'err');
-  if (k === old) return;
-  if (all[k]) return status('pubStatus', `${k} is already used by another vehicle.`, 'err');
-  if (!confirm(`Change the tracking code from ${old} to ${k}? The old client link will stop working, so send the client the new one.`)) { $('vinCode').value = old; return; }
-  all[k] = cur; cur.code = k; delete all[old];
-  await commit(`Code ${old} -> ${k}`);
-  if (gh.token) {
-    const g = await api(`contents/vehicles/${old}.json?ref=${gh.branch}`);
-    if (g.ok) { const { sha } = await g.json(); await api(`contents/vehicles/${old}.json`, { method: 'DELETE', body: JSON.stringify({ message: `Move ${old} to ${k}`, sha, branch: gh.branch }) }); }
+// VIN box: the last 6 becomes the tracking code
+async function applyVin() {
+  if (!cur) return;
+  const raw = $('vin').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!raw) return;
+  const k = vin6(raw);
+  if (!k) return status('vinMsg', 'That doesn\'t look like a VIN. Enter the full VIN or at least the last 6.', 'err');
+  cur.vin = raw;
+  const old = cur.code;
+  if (k === old) { saveLocal(); return status('vinMsg', `Tracking code: ${k}`); }
+  if (all[k]) return status('vinMsg', `${k} is already in your list.`, 'err');
+  const published = !cur.temp && cur.stops.length > 1;
+  if (published && !confirm(`Change the tracking code from ${old} to ${k}? The old client link will stop working, so send the client the new one.`)) { $('vin').value = cur.vin = ''; return; }
+  all[k] = cur; cur.code = k; delete cur.temp; delete all[old];
+  saveLocal();
+  if (published) {
+    await commit(`Code ${old} -> ${k}`);
+    if (gh.token) {
+      const g = await api(`contents/vehicles/${old}.json?ref=${gh.branch}`);
+      if (g.ok) { const { sha } = await g.json(); await api(`contents/vehicles/${old}.json`, { method: 'DELETE', body: JSON.stringify({ message: `Move ${old} to ${k}`, sha, branch: gh.branch }) }); }
+    }
   }
   open(k);
-  status('pubStatus', `Tracking code is now ${k}. New client link is above.`, 'ok');
-};
+  status('vinMsg', `Tracking code: ${k}`, 'ok');
+}
+$('vin').addEventListener('change', applyVin);
+$('vin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vin').blur(); } });
 Object.entries(RailRoute.RAILROADS).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v; $('nowRR').appendChild(o); });
 $('copy').onclick = async () => { await navigator.clipboard.writeText($('link').textContent); status('pubStatus', 'Link copied.', 'ok'); };
 async function deleteVehicle(k) {
