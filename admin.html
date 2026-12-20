@@ -439,10 +439,7 @@ function buildMsg() {
   if (!cur) return '';
   const name = $('cName').value.trim();
   const veh = cur.vehicle ? `your ${cur.vehicle}` : 'your new Toyota';
-  const st = cur.stops, ci = VT.currentIndex(st), here = st[ci];
-  const arrived = st.length > 1 && ci === st.length - 1;
-  const where = arrived ? ' It just arrived at McGrath Toyota.' : (st.length > 1 && here ? ` It's in ${here.place} right now.` : '');
-  return `${name ? 'Hi ' + name + ', h' : 'H'}ere's a live tracker for ${veh} so you can follow it on its way to McGrath Toyota.${where}\n${$('link').textContent}\nJosh at McGrath Toyota`;
+  return `${name ? 'Hi ' + name + ', h' : 'H'}ere's a live tracker for ${veh} so you can follow it on its way.\n${$('link').textContent}\nJosh at McGrath Toyota`;
 }
 function refreshMsg() { if (!msgEdited) $('cMsg').value = buildMsg(); }
 $('cName').addEventListener('input', () => { msgEdited = false; refreshMsg(); });
