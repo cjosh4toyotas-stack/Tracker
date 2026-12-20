@@ -81,8 +81,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
           <div><label>Date</label><input id="nDate" type="date"></div>
         </div>
         <label>Note for client (optional)</label><input id="nNote">
-        <div class="btns"><button class="btn red" id="addStop">Add as latest location</button></div>
         <div class="status" id="pick"></div>
+        <div class="btns"><button class="btn red" id="addStop">Add as latest location</button></div>
       </div>
 
       <div class="card">
@@ -175,6 +175,7 @@ $('nPreset').onchange = () => { const p = VT.PRESETS[$('nPreset').value]; if (p)
 let tmr;
 $('nSearch').addEventListener('input', () => {
   clearTimeout(tmr);
+  picked = null; $('pick').textContent = '';
   const q = $('nSearch').value.trim();
   if (q.length < 3) { $('results').innerHTML = ''; return; }
   tmr = setTimeout(async () => {
@@ -198,6 +199,7 @@ function shortPlace(x) {
 }
 function setPick(p) {
   picked = p;
+  $('nSearch').value = p.place || p.name;
   $('pick').textContent = `Selected: ${p.name}${p.place && p.place !== p.name ? ' (' + p.place + ')' : ''}`;
   $('pick').className = 'status ok';
   if (pickMarker) map.removeLayer(pickMarker);
@@ -235,9 +237,22 @@ $('new').onclick = () => {
 };
 
 // The last stop is always the destination. New updates are inserted before it.
-$('addStop').onclick = () => {
+async function geocode(q) {
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us,ca,mx&q=${encodeURIComponent(q)}`);
+  const x = (await r.json())[0];
+  if (!x) return null;
+  return { name: x.display_name.split(',')[0].trim(), place: shortPlace(x), lat: +x.lat, lng: +x.lon };
+}
+$('nSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('addStop').click(); } });
+$('addStop').onclick = async () => {
   if (!cur) return;
-  if (!picked) return status('pick', 'Pick a location first (search, preset, or click the map).', 'err');
+  const typed = $('nSearch').value.trim();
+  if (!picked && typed) {
+    status('pick', `Finding ${typed}…`);
+    try { picked = await geocode(typed); } catch (e) { picked = null; }
+    if (!picked) return status('pick', `Couldn't find "${typed}". Try "City, ST" or click the map.`, 'err');
+  }
+  if (!picked) return status('pick', 'Type a location, pick a preset, or click the map first.', 'err');
   const s = { label: $('nLabel').value.trim() || 'In transit', name: picked.name, place: picked.place || picked.name, lat: +picked.lat.toFixed(5), lng: +picked.lng.toFixed(5),
     mode: $('nMode').value, date: $('nDate').value || new Date().toISOString().slice(0, 10), note: $('nNote').value.trim(), status: 'current' };
   const dest = cur.stops[cur.stops.length - 1];
@@ -248,6 +263,7 @@ $('addStop').onclick = () => {
   if (pickMarker) map.removeLayer(pickMarker);
   status('pick', 'Added. Publish when ready.', 'ok');
   touch(); renderStops();
+  $('stops').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 function setLatest(i) {
   cur.stops.forEach((s, j) => s.status = j < i ? 'done' : j === i ? 'current' : 'upcoming');
