@@ -1,0 +1,34 @@
+{
+ "code": "A33VU6",
+ "vehicle": "2026 RAV4 Plug-In Hybrid XSE",
+ "color": "Black",
+ "stock": "",
+ "eta": "",
+ "updated": "2026-12-20T04:28:56.868Z",
+ "stops": [
+  {
+   "label": "Origin",
+   "group": "Ports",
+   "name": "Port of Portland",
+   "place": "Portland, OR",
+   "lat": 45.61,
+   "lng": -122.75,
+   "mode": "start",
+   "origin": true,
+   "date": "",
+   "note": "",
+   "status": "current"
+  },
+  {
+   "label": "Arriving at McGrath Toyota",
+   "name": "McGrath Toyota of Iowa City",
+   "place": "Iowa City, IA",
+   "lat": 41.6465,
+   "lng": -91.5635,
+   "mode": "rail",
+   "status": "upcoming",
+   "date": "",
+   "note": ""
+  }
+ ]
+}
