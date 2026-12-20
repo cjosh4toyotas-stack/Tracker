@@ -118,7 +118,7 @@ window.VT = (function () {
       }).addTo(g);
       const date = s.date ? `<div class="vt-pop-date">${fmtDate(s.date)}</div>` : '';
       m.bindPopup(`<div class="vt-pop"><b>${esc(s.label || s.name)}</b><div>${esc(s.place || s.name || '')}</div>${date}</div>`);
-      const tip = i === 0 ? 'Origin' : state === 'here' ? 'Now' : last ? 'McGrath Toyota' : '';
+      const tip = i === 0 ? (state === 'here' ? 'Origin · Now' : 'Origin') : state === 'here' ? (last ? 'Arrived' : 'Now') : last ? 'McGrath Toyota' : '';
       if (tip && opts.labels !== false) m.bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip' + (state === 'here' ? ' vt-tip-here' : '') });
       if (opts.onClick) m.on('click', () => opts.onClick(i));
     });
