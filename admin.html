@@ -110,7 +110,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         <label>Branch</label><input id="ghBranch" value="main">
         <label>Fine-grained token (Contents: read &amp; write on this repo only). Stays in this browser.</label>
         <input id="ghToken" type="password" autocomplete="off">
-        <div class="btns"><button class="btn" id="saveGh">Save settings</button></div>
+        <div class="btns"><button class="btn red" id="saveGh">Save settings</button></div>
+        <div class="status" id="ghStatus"></div>
       </details>
     </div>
   </div>
@@ -133,12 +134,19 @@ if (!gh.owner && location.hostname.endsWith('github.io')) gh.owner = location.ho
 if (!gh.repo && location.hostname.endsWith('github.io')) gh.repo = location.pathname.split('/').filter(Boolean)[0] || '';
 $('ghOwner').value = gh.owner || ''; $('ghRepo').value = gh.repo || ''; $('ghBranch').value = gh.branch || 'main'; $('ghToken').value = gh.token || '';
 if (!gh.token) $('setup').open = true;
-$('saveGh').onclick = () => {
+$('saveGh').onclick = async () => {
   Object.assign(gh, { owner: $('ghOwner').value.trim(), repo: $('ghRepo').value.trim(), branch: $('ghBranch').value.trim() || 'main', token: $('ghToken').value.trim() });
   localStorage.setItem('vt-gh', JSON.stringify(gh));
-  status('pubStatus', 'Settings saved.', 'ok');
+  status('ghStatus', 'Saved. Checking the token…');
+  try {
+    const r = await api('');
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.message || r.status);
+    if (j.permissions && !j.permissions.push) throw new Error('token can read but not write. Set Contents to Read and write.');
+    status('ghStatus', `Saved and connected to ${j.full_name}.`, 'ok');
+  } catch (e) { status('ghStatus', 'Saved, but GitHub rejected the token: ' + e.message, 'err'); }
 };
-const api = (path, opt = {}) => fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/${path}`, {
+const api = (path, opt = {}) => fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}${path ? '/' + path : ''}`, {
   ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${gh.token}`, ...(opt.headers || {}) }
 });
 const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
