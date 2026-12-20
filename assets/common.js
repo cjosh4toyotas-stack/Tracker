@@ -136,7 +136,7 @@ window.VT = (function () {
       L.marker([h.lat, h.lng], {
         icon: L.divIcon({ html: `<div class="vt-pin vt-next" style="background:#050507;border-color:#55555f;color:#8a8a94;width:28px;height:28px;margin:3px">${svg('rail')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] })
       }).bindTooltip('Logistics Hub', { permanent: true, direction: 'bottom', offset: [0, 16], className: 'vt-tip' })
-        .bindPopup(`<div class="vt-pop"><b>Logistics Hub</b><div>${esc(h.place || h.name || '')}</div></div>`).addTo(g);
+        .addTo(g);
     }
     for (let i = 1; i < stops.length; i++) {
       if (usePlan && i === stops.length - 1) continue;
