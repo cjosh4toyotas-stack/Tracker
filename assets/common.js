@@ -15,7 +15,9 @@ window.VT = (function () {
     { group: 'Ports', name: 'Port of Long Beach', place: 'Long Beach, CA', lat: 33.76, lng: -118.21 },
     { group: 'Ports', name: 'Port of Portland', place: 'Portland, OR', lat: 45.61, lng: -122.75 },
     { group: 'Ports', name: 'Port of Jacksonville', place: 'Jacksonville, FL', lat: 30.4, lng: -81.55 },
-    { group: 'Ports', name: 'Port of Baltimore', place: 'Baltimore, MD', lat: 39.25, lng: -76.53 }
+    { group: 'Ports', name: 'Port of Baltimore', place: 'Baltimore, MD', lat: 39.25, lng: -76.53 },
+    { group: 'Hubs', name: 'BNSF Logistics Park Chicago', place: 'Elwood, IL', lat: 41.408, lng: -88.103 },
+    { group: 'Hubs', name: 'BNSF Logistics Park Kansas City', place: 'Edgerton, KS', lat: 38.762, lng: -94.997 }
   ];
 
   const MODES = { rail: 'Rail', truck: 'Truck', ship: 'Ship', plant: 'Plant' };
@@ -70,11 +72,17 @@ window.VT = (function () {
     return Math.max(idx, 0);
   }
 
-  function progress(stops) {
+  function planned(stops, hub) {
+    // Planned route applies while the vehicle is still on the train and a hub is set.
+    const cur = currentIndex(stops), last = stops.length - 1;
+    return !!(hub && hub.path && hub.path.length > 1 && cur > 0 && cur < last && stageOf(stops, cur) === 'rail');
+  }
+  function progress(stops, hub) {
     if (stops.length < 2) return { pct: 0, traveled: 0, total: 0 };
-    const cur = currentIndex(stops);
+    const cur = currentIndex(stops), last = stops.length - 1;
     let total = 0, traveled = 0;
     for (let i = 1; i < stops.length; i++) {
+      if (i === last && planned(stops, hub)) { total += (hub.miles || 0) + miles(hub, stops[last]); continue; }
       const d = stops[i].miles || miles(stops[i - 1], stops[i]);
       total += d;
       if (i <= cur) traveled += d;
@@ -118,7 +126,18 @@ window.VT = (function () {
     const g = L.layerGroup().addTo(map);
     if (!stops.length) return g;
     const cur = currentIndex(stops);
+    const usePlan = planned(stops, opts.hub);
+    if (usePlan) {
+      const h = opts.hub, dest = stops[stops.length - 1];
+      L.polyline(h.path, { color: '#ffffff', weight: 3, opacity: 0.85, dashArray: '10 10' }).addTo(g);
+      L.polyline(arc(h, dest), { color: '#ffffff', weight: 3, opacity: 0.85, dashArray: '2 8' }).addTo(g);
+      L.marker([h.lat, h.lng], {
+        icon: L.divIcon({ html: `<div class="vt-pin vt-next" style="background:#050507;border-color:#55555f;color:#8a8a94;width:28px;height:28px;margin:3px">${svg('rail')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] })
+      }).bindTooltip('Logistics Hub', { permanent: true, direction: 'top', offset: [0, -16], className: 'vt-tip' })
+        .bindPopup(`<div class="vt-pop"><b>Logistics Hub</b><div>${esc(h.place || h.name || '')}</div></div>`).addTo(g);
+    }
     for (let i = 1; i < stops.length; i++) {
+      if (usePlan && i === stops.length - 1) continue;
       const pts = stops[i].path && stops[i].path.length > 1 ? stops[i].path : arc(stops[i - 1], stops[i]);
       const done = i <= cur;
       const truck = stops[i].mode === 'truck';
@@ -168,5 +187,5 @@ window.VT = (function () {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { PRESETS, MODES, STAGES, stageOf, miles, arc, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
+  return { PRESETS, MODES, STAGES, stageOf, planned, miles, arc, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
 })();
