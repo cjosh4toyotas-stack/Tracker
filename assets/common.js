@@ -112,7 +112,7 @@ window.VT = (function () {
       const state = i < cur ? 'done' : i === cur ? 'here' : 'next';
       const kind = last ? 'dealer' : (s.mode || 'rail');
       const html = i === 0
-        ? `<div class="vt-pin vt-origin"><img src="assets/toyota-logo.png" alt="Toyota">${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`
+        ? `<div class="vt-pin vt-origin" style="width:40px;height:40px;padding:0;background:#EB0A1E;border:2px solid #fff;border-radius:50%;overflow:hidden"><img src="assets/toyota-logo.png" alt="Toyota" width="36" height="36" style="width:36px;height:36px;display:block">${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`
         : `<div class="vt-pin vt-${state}${last ? ' vt-dest' : ''}">${svg(kind)}${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`;
       const m = L.marker([s.lat, s.lng], {
         icon: L.divIcon({ html, className: '', iconSize: i === 0 ? [40, 40] : [34, 34], iconAnchor: i === 0 ? [20, 20] : [17, 17] }),
