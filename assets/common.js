@@ -125,8 +125,8 @@ window.VT = (function () {
   function seaRoute(from, to) {
     if (!(from.lng > 100)) return arc({ lat: from.lat, lng: W(from.lng) }, { lat: to.lat, lng: W(to.lng) });
     const t = { lat: to.lat, lng: W(to.lng) };
-    const exit = JP_EXIT.slice().sort((a, b) => miles(a, from) - miles(b, from)).find((e) => miles(e, from) < 40);
-    let pts = [[from.lat, W(from.lng)]].concat(exit ? exit.pts : [[from.lat - 0.5, from.lng]]);
+    const exit = JP_EXIT.slice().sort((a, b) => miles(a, from) - miles(b, from)).find((e) => miles(e, from) < 60);
+    let pts = [[from.lat, W(from.lng)]].concat(exit && miles(exit, from) > 3 ? [[exit.lat, exit.lng]] : []).concat(exit ? exit.pts : [[from.lat - 0.5, from.lng]]);
     pts = pts.concat(t.lng > -100 ? PAC_SOUTH.concat(CANAL) : PAC_NORTH).concat(approach(t)).concat([[t.lat, t.lng]]);
     return densify(pts.map(([la, ln]) => [la, W(ln)]));
   }

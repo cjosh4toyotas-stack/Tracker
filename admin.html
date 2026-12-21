@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=23">
+<link rel="stylesheet" href="assets/style.css?v=24">
 <style>
 .grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -137,7 +137,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 
     <div class="card">
       <details id="setup"><summary>Connection</summary>
-        <form id="pwForm" autocomplete="on" onsubmit="return false">
+        <form id="pwForm" autocomplete="on" method="post" action="javascript:void(0)" onsubmit="return false">
           <input type="text" name="username" autocomplete="username" value="McGrath Tracker" readonly style="display:none">
           <label id="pwLbl">Tracker password</label>
           <input id="pw" name="password" type="password" autocomplete="current-password">
@@ -152,8 +152,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=23"></script>
-<script src="assets/railroute.js?v=23"></script>
+<script src="assets/common.js?v=24"></script>
+<script src="assets/railroute.js?v=24"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
@@ -351,16 +351,22 @@ $('nowStage').addEventListener('change', () => {
 });
 // Accepts "37.437123, -155.720029", "(37.437123, -155.720029)" or "37° 26.23 N 155° 43.20 W".
 function parsePos(t) {
-  t = (t || '').trim(); if (!t) return null;
-  const dm = t.match(/(\d+)\s*°\s*([\d.]+)?\s*'?\s*([NS])[\s,]*(\d+)\s*°\s*([\d.]+)?\s*'?\s*([EW])/i);
-  let lat, lng;
-  if (dm) {
-    lat = (+dm[1] + (+dm[2] || 0) / 60) * (/s/i.test(dm[3]) ? -1 : 1);
-    lng = (+dm[4] + (+dm[5] || 0) / 60) * (/w/i.test(dm[6]) ? -1 : 1);
-  } else {
-    const m = t.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m) return null;
-    lat = +m[1]; lng = +m[2];
+  // Accepts: "37.437123, -155.720029", "7.0802° N, 79.9989° W", "37° 26.23' N 155° 43.20' W", "N 7.08 W 79.99", DMS with seconds.
+  t = (t || '').trim().replace(/[′’]/g, "'").replace(/[″”]/g, '"'); if (!t) return null;
+  const re = /([NSEW])?\s*(-?\d+(?:\.\d+)?)\s*°?\s*(?:(\d+(?:\.\d+)?)\s*'\s*)?(?:(\d+(?:\.\d+)?)\s*"\s*)?([NSEW])?/gi;
+  const parts = []; let m;
+  while ((m = re.exec(t)) && parts.length < 2) {
+    if (!m[2]) { re.lastIndex++; continue; }
+    let v = Math.abs(+m[2]) + (+m[3] || 0) / 60 + (+m[4] || 0) / 3600;
+    if (m[1] && m[5]) re.lastIndex = m.index + m[0].replace(/[NSEW]\s*$/i, '').length; // "N 7.08 W 79.99": the W belongs to the next number
+    const hem = (m[1] || m[5] || '').toUpperCase();
+    if (+m[2] < 0 || hem === 'S' || hem === 'W') v = -v;
+    parts.push({ v, hem });
   }
+  if (parts.length < 2) return null;
+  let [a, b] = parts;
+  if ((a.hem === 'E' || a.hem === 'W') && (b.hem === 'N' || b.hem === 'S' || !b.hem)) [a, b] = [b, a]; // longitude given first
+  const lat = a.v, lng = b.v;
   if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) return null;
   return [+lat.toFixed(4), +lng.toFixed(4)];
 }
@@ -405,6 +411,8 @@ $('nowBtn').onclick = () => withBusy(async () => {
   const stage = $('nowStage').value, stg = VT.STAGES.find((x) => x.key === stage);
   const s = { label: stg.label, stage, ...p, mode: stage === 'truck' ? 'truck' : stage === 'vessel' ? 'ship' : 'rail', rr: $('nowRR').value, date: $('nowDate').value || today(), note: '', status: 'current' };
   if (stage === 'vessel') {
+    const port = VT.PRESETS.filter((x) => x.group === 'Ports').sort((x, y) => VT.miles(x, s) - VT.miles(y, s))[0];
+    if (port && VT.miles(port, s) < 30) Object.assign(s, { name: port.name, place: port.place, lat: port.lat, lng: port.lng });
     const fq = $('vesFrom').value.trim();
     if (fq) { const f = picked('vesFrom') || await lookup(fq); if (f) s.from = { name: f.name, place: f.place, lat: f.lat, lng: f.lng }; }
     const pq = $('vesPos').value.trim();
@@ -633,14 +641,15 @@ $('refresh').onclick = () => syncAll();
 renderList();
 function showNoGh(first) {
   const old = $('nogh'); if (old) old.remove();
-  const b = document.createElement('form'); b.id = 'nogh'; b.autocomplete = 'on'; b.onsubmit = () => false;
+  const b = document.createElement('form'); b.id = 'nogh'; b.autocomplete = 'on'; b.method = 'post'; b.action = 'javascript:void(0)';
   b.style.cssText = 'background:#7a0a14;color:#fff;padding:12px 20px;font-weight:700;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
   b.innerHTML = `<span>${first ? 'Create your tracker password (8+ characters). Chrome will offer to save it:' : 'Type your tracker password to connect this computer:'}</span>` +
     '<input type="text" name="username" autocomplete="username" value="McGrath Tracker" readonly style="display:none">' +
     `<input id="bannerPw" name="password" type="password" autocomplete="${first ? 'new-password' : 'current-password'}" style="max-width:260px;margin:0">` +
     '<button class="btn" type="submit" style="background:#fff;color:#7a0a14">Connect</button><span id="bannerMsg"></span>';
   document.body.insertBefore(b, document.body.children[1]);
-  b.onsubmit = async () => {
+  b.onsubmit = async (e) => {
+    e.preventDefault();
     const p = $('bannerPw').value;
     if (p.length < 8) { $('bannerMsg').textContent = 'At least 8 characters.'; return false; }
     $('bannerMsg').textContent = 'Connecting…';
@@ -648,6 +657,7 @@ function showNoGh(first) {
     return false;
   };
 }
+if (location.search) history.replaceState(null, '', location.pathname);
 async function init() {
   if (pass && await connect(pass, true)) return;
   try { const r = await fetch(VT.API + '/admin/status'); setupMode = !(await r.json()).setup; } catch (e) {}
