@@ -512,6 +512,10 @@ function open(k) {
   status('vinMsg', cur.temp ? 'Enter the VIN. The tracking code is its last 6.' : `Tracking code: ${cur.code}`, cur.temp ? 'err' : '');
   $('nowDate').value = today(); status('msg', ''); status('pubStatus', '');
   renderList(); render();
+  { // Stage box starts on the stage the vehicle is in now, so a vessel update doesn't fall back to "On the train".
+    const ci = VT.currentIndex(cur.stops), st = ci > 0 ? VT.stageOf(cur.stops, ci) : (cur.stops[0] && cur.stops[0].stage);
+    if (st && [...$('nowStage').options].some((o) => o.value === st)) { $('nowStage').value = st; $('nowStage').dispatchEvent(new Event('change')); }
+  }
   refreshColors();
 }
 let typing;
