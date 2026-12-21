@@ -4,8 +4,22 @@
  "color": "Wind Chill Pearl",
  "vin": "2T36CRAV9VW03P048",
  "eta": "",
- "updated": "2026-12-21T02:37:03.672Z",
+ "updated": "2026-12-21T02:37:53.911Z",
  "stops": [
+  {
+   "label": "Origin",
+   "stage": "origin",
+   "name": "Toyota Canada (TMMC)",
+   "place": "Woodstock, ON",
+   "lat": 43.13,
+   "lng": -80.7,
+   "group": "Plants",
+   "mode": "plant",
+   "origin": true,
+   "date": "",
+   "note": "",
+   "status": "current"
+  },
   {
    "label": "Arriving at McGrath Toyota",
    "name": "McGrath Toyota of Iowa City",
