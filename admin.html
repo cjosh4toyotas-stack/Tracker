@@ -246,10 +246,15 @@ function attachSuggest(id, btnId) {
     t = setTimeout(async () => {
       const my = ++seq;
       try {
-        const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=0&countrycodes=us,ca,mx&q=${encodeURIComponent(q)}`);
+        // Photon does type-ahead (partial names); towns and cities in the US, Canada and Mexico only.
+        const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=15&lang=en&layer=city&layer=locality&layer=district`);
         const js = await r.json(); if (my !== seq) return;
         const seen = new Set(pre.map((p) => p.place));
-        items = pre.concat(js.map(toPlace).filter((x) => !seen.has(x.place) && seen.add(x.place))).slice(0, 7);
+        const found = (js.features || []).filter((f) => ['US', 'CA', 'MX'].includes(f.properties.countrycode)).map((f) => {
+          const pr = f.properties, st = ST[pr.state] || pr.state || '';
+          return { name: pr.name, place: st ? `${pr.name}, ${st}` : pr.name, lat: +f.geometry.coordinates[1].toFixed(5), lng: +f.geometry.coordinates[0].toFixed(5), detail: [pr.county, pr.state].filter(Boolean).join(', ') };
+        });
+        items = pre.concat(found.filter((x) => !seen.has(x.place) && seen.add(x.place))).slice(0, 7);
         sel = -1; draw();
       } catch (e) {}
     }, 300);
