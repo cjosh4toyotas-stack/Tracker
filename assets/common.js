@@ -91,26 +91,26 @@ window.VT = (function () {
   // East Coast and Gulf ports go through the Panama Canal.
   const W = (lng) => (lng > 100 ? lng - 360 : lng);
   const JP_EXIT = [
-    { lat: 34.73, lng: 137.33, pts: [[34.62, 137.1], [34.5, 137.02], [34.2, 137.1], [33.7, 137.8]] },  // Toyohashi, Irago Channel
-    { lat: 35.05, lng: 136.86, pts: [[34.75, 136.85], [34.45, 136.95], [34.15, 137.0], [33.7, 137.8]] }, // Nagoya
-    { lat: 35.44, lng: 139.65, pts: [[35.25, 139.75], [35.0, 139.75], [34.7, 139.95], [34.3, 140.4]] }, // Yokohama, Uraga Channel
-    { lat: 34.66, lng: 135.2, pts: [[34.4, 135.1], [34.0, 135.05], [33.6, 135.2], [33.3, 136.5], [33.6, 137.8]] } // Kobe, Kii Channel
+    { lat: 34.73, lng: 137.33, pts: [[34.7, 137.15], [34.65, 136.98], [34.55, 136.93], [34.3, 137.0], [33.7, 137.8]] },  // Toyohashi, Irago Channel
+    { lat: 35.05, lng: 136.86, pts: [[34.95, 136.76], [34.7, 136.8], [34.55, 136.93], [34.3, 137.0], [33.7, 137.8]] }, // Nagoya
+    { lat: 35.44, lng: 139.65, pts: [[35.33, 139.72], [35.27, 139.765], [35.15, 139.75], [34.95, 139.62], [34.6, 139.9], [34.3, 140.4]] }, // Yokohama, Uraga Channel
+    { lat: 34.66, lng: 135.2, pts: [[34.5, 135.15], [34.28, 135.03], [33.9, 134.95], [33.4, 135.1], [33.15, 135.6], [33.2, 136.5], [33.6, 137.8]] } // Kobe, Kii Channel
   ];
   const PAC_NORTH = [[33.8, 145], [35, 160], [36.5, 180], [38, -150]];
-  const PAC_SOUTH = [[31, 150], [25, 180], [17, -140], [11, -105], [7.4, -80.5], [8.85, -79.5]];
+  const PAC_SOUTH = [[31, 150], [25, 180], [17.5, -158], [14, -130], [11, -105], [6.9, -80.2], [7.3, -79.6], [8.4, -79.45], [8.85, -79.5]];
   const CANAL = [[9.0, -79.6], [9.12, -79.72], [9.27, -79.92], [9.4, -79.92], [9.7, -79.85]];
   const WINDWARD = [[13, -77.5], [17.8, -75.0], [20.05, -73.85], [21.0, -74.15], [22.0, -74.55], [22.75, -74.55], [23.4, -74.3], [24.6, -73.5]];
   function approach(t) {
     if (t.lng < -115) { // West Coast
       if (t.lat > 45 && t.lat < 46.4 && t.lng > -123.5) return [[46.25, -124.6], [46.24, -124.05], [46.18, -123.4], [46.1, -122.95], [45.85, -122.8]]; // Columbia River
       if (t.lat > 46.5) return [[48.4, -124.9], [48.3, -123.5]]; // Strait of Juan de Fuca
-      if (t.lat < 34.5) return [[34.3, -120.6], [34.15, -119.7], [33.85, -118.8]]; // LA / Long Beach
+      if (t.lat < 34.5) return [[34.3, -120.6], [34.15, -119.7], [33.85, -118.8], [33.7, -118.45], [33.7, -118.2]]; // LA / Long Beach
       return [];
     }
     if (t.lat < 31 && t.lng < -82) return [[12, -81], [16, -84], [21.8, -85.9], [25, -88]]; // Gulf via Yucatan Channel
     const via = WINDWARD.slice();
-    if (t.lat > 40) return via.concat([[35, -73.0], [40.3, -73.8], [40.47, -74.02], [40.62, -74.05]]);          // New York / New Jersey
-    if (t.lat > 36.5 && t.lng < -75.5) return via.concat([[36.95, -75.85], [37.3, -76.05], [38.0, -76.15], [38.6, -76.4], [39.15, -76.42]]); // Chesapeake
+    if (t.lat > 40) return via.concat([[35, -73.0], [40.3, -73.75], [40.48, -73.88], [40.55, -74.03], [40.607, -74.045], [40.625, -74.05], [40.648, -74.075], [40.643, -74.12], [40.66, -74.15]]);          // New York / New Jersey
+    if (t.lat > 36.5 && t.lng < -75.5) return via.concat([[35.0, -74.8], [36.98, -75.95], [37.0, -76.05], [37.5, -76.12], [38.0, -76.15], [38.6, -76.4], [38.95, -76.38], [39.05, -76.36], [39.18, -76.45]]); // Chesapeake
     if (t.lat < 32.5) return via.concat([[27.2, -76.0], [28.9, -78.6], [30.4, -81.35]]);                       // Jacksonville / Southeast
     return via.concat([[t.lat - 0.3, -73.5]]);
   }
@@ -125,7 +125,7 @@ window.VT = (function () {
   function seaRoute(from, to) {
     if (!(from.lng > 100)) return arc({ lat: from.lat, lng: W(from.lng) }, { lat: to.lat, lng: W(to.lng) });
     const t = { lat: to.lat, lng: W(to.lng) };
-    const exit = JP_EXIT.find((e) => miles(e, from) < 40);
+    const exit = JP_EXIT.slice().sort((a, b) => miles(a, from) - miles(b, from)).find((e) => miles(e, from) < 40);
     let pts = [[from.lat, W(from.lng)]].concat(exit ? exit.pts : [[from.lat - 0.5, from.lng]]);
     pts = pts.concat(t.lng > -100 ? PAC_SOUTH.concat(CANAL) : PAC_NORTH).concat(approach(t)).concat([[t.lat, t.lng]]);
     return densify(pts.map(([la, ln]) => [la, W(ln)]));
