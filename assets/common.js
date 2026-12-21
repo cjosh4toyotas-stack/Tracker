@@ -13,6 +13,10 @@ window.VT = (function () {
     { group: 'Plants', name: 'Toyota Canada (TMMC)', place: 'Woodstock, ON', lat: 43.13, lng: -80.7 },
     { group: 'Plants', name: 'Toyota Guanajuato (TMMGT)', place: 'Apaseo el Grande, MX', lat: 20.56, lng: -100.68 },
     { group: 'Plants', name: 'Toyota Baja California (TMMBC)', place: 'Tijuana, MX', lat: 32.47, lng: -116.88 },
+    { group: 'Japan ports', name: 'Port of Toyohashi', place: 'Toyohashi, Japan', lat: 34.73, lng: 137.33 },
+    { group: 'Japan ports', name: 'Port of Nagoya', place: 'Nagoya, Japan', lat: 35.05, lng: 136.86 },
+    { group: 'Japan ports', name: 'Port of Yokohama', place: 'Yokohama, Japan', lat: 35.44, lng: 139.65 },
+    { group: 'Japan ports', name: 'Port of Kobe', place: 'Kobe, Japan', lat: 34.66, lng: 135.2 },
     { group: 'Ports', name: 'Port of Long Beach', place: 'Long Beach, CA', lat: 33.76, lng: -118.21 },
     { group: 'Ports', name: 'Port of Portland', place: 'Portland, OR', lat: 45.61, lng: -122.75 },
     { group: 'Ports', name: 'Port of Jacksonville', place: 'Jacksonville, FL', lat: 30.4, lng: -81.55 },
@@ -36,6 +40,10 @@ window.VT = (function () {
     { key: 'truck', short: 'On the truck', label: 'On Truck for Delivery', note: '' },
     { key: 'arrived', short: 'At McGrath', label: 'Arrived at McGrath Toyota', note: 'Your vehicle is here at McGrath Toyota.' }
   ];
+  // Plant or port name used for the starting point, e.g. "Toyota Canada (TMMC)" or "TMC Japan".
+  function originName(s) {
+    return ((s && (s.name || s.place)) || 'Origin').replace(/\s*\(Toyota Motor Corporation\)/i, '');
+  }
   function stageOf(stops, i) {
     const s = stops[i]; if (!s) return 'origin';
     if (s.stage) return s.stage;
@@ -95,9 +103,18 @@ window.VT = (function () {
     let total = 0, traveled = 0;
     for (let i = 1; i < stops.length; i++) {
       if (i === last && planned(stops, hub)) { total += (hub.miles || 0) + miles(hub, stops[last]); continue; }
-      const d = stops[i].miles || miles(stops[i - 1], stops[i]);
+      const s = stops[i], prev = stops[i - 1];
+      if (stageOf(stops, i) === 'vessel') {
+        const a = s.from || prev, toPort = (s.from ? miles(prev, s.from) : 0);
+        const d = toPort + miles(a, s);
+        total += d;
+        if (i < cur) traveled += d;
+        else if (i === cur) traveled += toPort + (s.shipPos ? miles(a, { lat: s.shipPos[0], lng: s.shipPos[1] }) : 0);
+        continue;
+      }
+      const d = s.miles || miles(prev, s);
       total += d;
-      if (i < cur || (i === cur && stageOf(stops, i) !== 'vessel')) traveled += d;
+      if (i <= cur) traveled += d;
     }
     return { pct: total ? Math.round((traveled / total) * 100) : 0, traveled, total };
   }
@@ -157,10 +174,18 @@ window.VT = (function () {
     for (let i = 1; i < stops.length; i++) {
       if (usePlan && i === stops.length - 1) continue;
       const pts = stops[i].path && stops[i].path.length > 1 ? stops[i].path : arc(stops[i - 1], stops[i]);
-      if (stageOf(stops, i) === 'vessel' && i === cur) {
-        // At sea: blue dashed ocean leg, ship marker partway across.
-        L.polyline(pts, { color: '#000000', weight: 7, opacity: 0.4 }).addTo(g);
-        L.polyline(pts, { color: '#5fb3ff', weight: 4, opacity: 1, dashArray: '10 8' }).addTo(g);
+      if (stageOf(stops, i) === 'vessel') {
+        const s = stops[i], prev = stops[i - 1];
+        const from = s.from ? { ...s.from, lng: wrapLng(s.from.lng) } : prev;
+        const red = (line) => { L.polyline(line, { color: '#EB0A1E', weight: 9, opacity: 0.25 }).addTo(g); L.polyline(line, { color: '#ff2a3d', weight: 4, opacity: 1 }).addTo(g); };
+        if (s.from) red(arc(prev, from));                 // plant to departure port
+        if (i < cur) { red(arc(from, s)); continue; }     // already docked
+        if (i > cur) continue;
+        const ship = s.shipPos ? { lat: s.shipPos[0], lng: s.shipPos[1] } : null;
+        const ahead = ship ? arc(ship, s) : arc(from, s);
+        if (ship) red(arc(from, ship));                   // sailed so far
+        L.polyline(ahead, { color: '#000000', weight: 7, opacity: 0.4 }).addTo(g);
+        L.polyline(ahead, { color: '#5fb3ff', weight: 4, opacity: 1, dashArray: '10 8' }).addTo(g);
         continue;
       }
       const done = i <= cur;
@@ -182,7 +207,10 @@ window.VT = (function () {
         : `<div class="vt-pin vt-${state}${last ? ' vt-dest' : ''}"${state === 'done' && !last ? ' style="background:#EB0A1E;border-color:#fff;color:#fff;width:28px;height:28px;margin:3px"' : ''}>${svg(kind)}${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`;
       const atSea = state === 'here' && i > 0 && !last && stageOf(stops, i) === 'vessel';
       if (atSea) {
-        const seg = arc(stops[i - 1], s), mid = seg[Math.floor(seg.length / 2)];
+        const from = s.from ? { ...s.from, lng: wrapLng(s.from.lng) } : stops[i - 1];
+        const seg = arc(from, s), mid = s.shipPos ? [s.shipPos[0], s.shipPos[1]] : seg[Math.floor(seg.length / 2)];
+        if (s.from && miles(stops[0], from) > 60) L.marker([from.lat, from.lng], { icon: L.divIcon({ html: `<div class="vt-pin" style="width:22px;height:22px;margin:6px;background:#EB0A1E;border-color:#fff;color:#fff">${svg('check')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }) })
+          .bindPopup(`<div class="vt-pop"><b>Departed</b><div>${esc(s.from.place || '')}</div></div>`).addTo(g);
         L.marker(mid, {
           icon: L.divIcon({ html: `<div class="vt-pin vt-here" style="background:#1d6fd6;border-color:#fff">${svg('ship')}<span class="vt-pulse" style="border-color:#5fb3ff"></span></div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }),
           zIndexOffset: 1000
@@ -198,7 +226,8 @@ window.VT = (function () {
       const date = s.date ? `<div class="vt-pop-date">${fmtDate(s.date)}</div>` : '';
       m.bindPopup(`<div class="vt-pop"><b>${esc(s.label || s.name)}</b><div>${esc(s.place || s.name || '')}</div>${date}</div>`);
       const moving = state === 'here' && !last && i > 0 && stageOf(stops, i) === 'rail';
-      const tip = i === 0 ? (state === 'here' ? 'Origin · Now' : 'Origin') : state === 'here' ? (last ? 'Arrived' : moving ? 'Last sighted' : 'Now') : last ? 'McGrath Toyota' : '';
+      const oname = originName(s);
+      const tip = i === 0 ? (state === 'here' ? oname + ' · Now' : oname) : state === 'here' ? (last ? 'Arrived' : moving ? 'Last sighted' : 'Now') : last ? 'McGrath Toyota' : '';
       if (tip && opts.labels !== false) m.bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip' + (state === 'here' ? ' vt-tip-here' : '') });
       if (opts.onClick) m.on('click', () => opts.onClick(i));
     });
@@ -223,5 +252,5 @@ window.VT = (function () {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { PRESETS, MODES, STAGES, stageOf, planned, miles, arc, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
+  return { PRESETS, MODES, STAGES, stageOf, planned, originName, miles, arc, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
 })();

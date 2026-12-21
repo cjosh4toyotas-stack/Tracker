@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=20">
+<link rel="stylesheet" href="assets/style.css?v=21">
 <style>
 .grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -100,6 +100,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         <p class="hint">Enter the latest location from Toyota's system. Train legs follow the rail lines automatically.</p>
         <label>Stage</label><select id="nowStage"><option value="pre">Pre-production</option><option value="prod">In production</option><option value="postprod">Post-production processing</option><option value="vessel">On the vessel (TMC Japan)</option><option value="rail" selected>On the train</option><option value="yard">Arrival at the Logistics Hub</option><option value="processing">Processing at the Logistics Hub</option><option value="truck">On Truck for Delivery</option></select>
         <div id="nowLocWrap"><label id="nowLocLbl">Location</label><div class="ac"><input id="nowIn" placeholder="Whitefish, MT" autocomplete="off"></div></div>
+        <div id="vesWrap" style="display:none">
+          <label>Departure port in Japan</label><div class="ac"><input id="vesFrom" placeholder="Toyohashi" autocomplete="off"></div>
+          <label>Ship position (paste from MarineTraffic, bottom corner of the map)</label><input id="vesPos" placeholder="37.437123, -155.720029" autocomplete="off">
+        </div>
         <div class="row">
           <div><label>Date</label><input id="nowDate" type="date"></div>
           <div><label>Railroad (optional)</label><select id="nowRR"></select></div>
@@ -151,8 +155,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=20"></script>
-<script src="assets/railroute.js?v=20"></script>
+<script src="assets/common.js?v=21"></script>
+<script src="assets/railroute.js?v=21"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
@@ -207,7 +211,7 @@ function drawMap() {
 // ---------- lookup ----------
 const ST = { Alabama:'AL',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE',Florida:'FL',Georgia:'GA',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY',Ontario:'ON' };
 async function lookup(q) {
-  const preset = VT.PRESETS.find((p) => (p.place + ' ' + p.name).toLowerCase().includes(q.toLowerCase()) && q.length > 4 && /plant|port|tmm|tmc|japan|mcgrath|logistics|bnsf/i.test(q));
+  const preset = VT.PRESETS.find((p) => (p.place + ' ' + p.name).toLowerCase().includes(q.toLowerCase()) && q.length > 4 && /plant|port|tmm|tmc|japan|toyohashi|nagoya|yokohama|kobe|mcgrath|logistics|bnsf/i.test(q));
   if (preset) return { ...preset };
   const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us,ca,mx&q=${encodeURIComponent(q)}`);
   const x = (await r.json())[0];
@@ -354,10 +358,31 @@ $('nowStage').addEventListener('change', () => {
   $('nowLocWrap').style.display = ['pre', 'prod', 'postprod'].includes(v) ? 'none' : '';
   $('nowLocLbl').textContent = v === 'vessel' ? 'US port it is sailing to' : 'Location';
   $('nowIn').placeholder = v === 'vessel' ? 'Portland, OR' : 'Whitefish, MT';
+  $('vesWrap').style.display = v === 'vessel' ? '' : 'none';
+  if (v === 'vessel' && cur) {
+    const ci = VT.currentIndex(cur.stops), now = cur.stops[ci];
+    if (now && VT.stageOf(cur.stops, ci) === 'vessel') { $('nowIn').value = now.place; if (now.from) $('vesFrom').value = now.from.place; }
+  }
 });
+// Accepts "37.437123, -155.720029", "(37.437123, -155.720029)" or "37° 26.23 N 155° 43.20 W".
+function parsePos(t) {
+  t = (t || '').trim(); if (!t) return null;
+  const dm = t.match(/(\d+)\s*°\s*([\d.]+)?\s*'?\s*([NS])[\s,]*(\d+)\s*°\s*([\d.]+)?\s*'?\s*([EW])/i);
+  let lat, lng;
+  if (dm) {
+    lat = (+dm[1] + (+dm[2] || 0) / 60) * (/s/i.test(dm[3]) ? -1 : 1);
+    lng = (+dm[4] + (+dm[5] || 0) / 60) * (/w/i.test(dm[6]) ? -1 : 1);
+  } else {
+    const m = t.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (!m) return null;
+    lat = +m[1]; lng = +m[2];
+  }
+  if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) return null;
+  return [+lat.toFixed(4), +lng.toFixed(4)];
+}
 attachSuggest('originIn', 'originBtn');
 attachSuggest('nowIn', 'nowBtn');
 attachSuggest('hubIn', 'hubBtn');
+attachSuggest('vesFrom', 'nowBtn');
 async function routeHub() {
   const h = cur.hub, ci = VT.currentIndex(cur.stops), from = cur.stops[ci];
   if (!h || !from) return;
@@ -394,6 +419,21 @@ $('nowBtn').onclick = () => withBusy(async () => {
   const p = picked('nowIn') || await lookup(q); if (!p) return status('msg', `Couldn't find "${q}". Try "City, ST".`, 'err');
   const stage = $('nowStage').value, stg = VT.STAGES.find((x) => x.key === stage);
   const s = { label: stg.label, stage, ...p, mode: stage === 'truck' ? 'truck' : stage === 'vessel' ? 'ship' : 'rail', rr: $('nowRR').value, date: $('nowDate').value || today(), note: '', status: 'current' };
+  if (stage === 'vessel') {
+    const fq = $('vesFrom').value.trim();
+    if (fq) { const f = picked('vesFrom') || await lookup(fq); if (f) s.from = { name: f.name, place: f.place, lat: f.lat, lng: f.lng }; }
+    const pq = $('vesPos').value.trim();
+    if (pq) { const pos = parsePos(pq); if (!pos) return status('msg', 'Couldn\'t read the ship position. Paste it like 37.437123, -155.720029.', 'err'); s.shipPos = pos; }
+    // Same ship, new position: update it instead of adding a new stop.
+    const ci0 = VT.currentIndex(cur.stops), now0 = cur.stops[ci0];
+    if (now0 && VT.stageOf(cur.stops, ci0) === 'vessel' && VT.miles(now0, s) < 5) {
+      if (s.shipPos) now0.shipPos = s.shipPos;
+      if (s.from) now0.from = s.from;
+      now0.date = s.date; $('vesPos').value = '';
+      status('msg', s.shipPos ? 'Ship position updated.' : 'Updated.', 'ok');
+      return commit(`Ship position ${cur.code}`);
+    }
+  }
   // Once it leaves the plant, the origin goes back to plain "Origin".
   if (['pre', 'prod', 'postprod'].includes(cur.stops[0].stage)) { cur.stops[0].stage = 'origin'; cur.stops[0].label = 'Origin'; }
   const last = cur.stops.length - 1;
