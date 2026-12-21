@@ -4,8 +4,36 @@
  "color": "Midnight Black Metallic",
  "vin": "JTM7ERAV8TJ062372",
  "eta": "",
- "updated": "2026-12-21T03:18:11.661Z",
+ "updated": "2026-12-21T03:19:20.067Z",
  "stops": [
+  {
+   "label": "Origin",
+   "stage": "origin",
+   "name": "TMC Japan (Toyota Motor Corporation)",
+   "place": "Toyota City, Japan",
+   "lat": 35.05,
+   "lng": 137.16,
+   "group": "Plants",
+   "mode": "plant",
+   "origin": true,
+   "date": "",
+   "note": "",
+   "status": "done"
+  },
+  {
+   "label": "On the vessel",
+   "stage": "vessel",
+   "name": "Port of Portland",
+   "place": "Portland, OR",
+   "lat": 45.61,
+   "lng": -122.75,
+   "group": "Ports",
+   "mode": "ship",
+   "rr": "",
+   "date": "2026-12-20",
+   "note": "",
+   "status": "current"
+  },
   {
    "label": "Arriving at McGrath Toyota",
    "name": "McGrath Toyota of Iowa City",
