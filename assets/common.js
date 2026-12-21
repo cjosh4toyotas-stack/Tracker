@@ -3,6 +3,7 @@ window.VT = (function () {
   // Common Toyota origins and the dealership. Coordinates are city-level.
   const PRESETS = [
     { group: 'Destination', name: 'McGrath Toyota of Iowa City', place: 'Iowa City, IA', lat: 41.6465, lng: -91.5635 },
+    { group: 'Plants', name: 'TMC Japan (Toyota Motor Corporation)', place: 'Toyota City, Japan', lat: 35.05, lng: 137.16 },
     { group: 'Plants', name: 'Toyota Kentucky (TMMK)', place: 'Georgetown, KY', lat: 38.2246, lng: -84.553 },
     { group: 'Plants', name: 'Toyota Indiana (TMMI)', place: 'Princeton, IN', lat: 38.3631, lng: -87.618 },
     { group: 'Plants', name: 'Toyota Texas (TMMTX)', place: 'San Antonio, TX', lat: 29.259, lng: -98.528 },
@@ -24,7 +25,11 @@ window.VT = (function () {
 
   // Shipping stages shown to the client, in order.
   const STAGES = [
+    { key: 'pre', short: 'Pre-production', label: 'Pre-production', note: '' },
+    { key: 'prod', short: 'In production', label: 'In production', note: '' },
+    { key: 'postprod', short: 'Post-production processing', label: 'Post-production processing', note: '' },
     { key: 'origin', short: 'Origin', label: 'Left the origin', note: 'Your vehicle has left where it started and is headed for the rail line.' },
+    { key: 'vessel', short: 'On the vessel', label: 'On the vessel', note: '' },
     { key: 'rail', short: 'On the train', label: 'On the train', note: 'Your vehicle is riding the train toward a rail yard closer to Iowa City.' },
     { key: 'yard', short: 'At the Logistics Hub', label: 'Arrival at the Logistics Hub', note: '' },
     { key: 'processing', short: 'Processing', label: 'Processing at the Logistics Hub', note: '' },
@@ -62,6 +67,13 @@ window.VT = (function () {
       const z = A * Math.sin(p1[0]) + B * Math.sin(p2[0]);
       out.push([Math.atan2(z, Math.sqrt(x * x + y * y)) * f, Math.atan2(y, x) * f]);
     }
+    // Keep longitudes continuous so ocean crossings don't wrap across the whole map.
+    for (let k = 1; k < out.length; k++) {
+      while (out[k][1] - out[k - 1][1] > 180) out[k][1] -= 360;
+      while (out[k][1] - out[k - 1][1] < -180) out[k][1] += 360;
+    }
+    const shift = Math.round((a.lng - out[0][1]) / 360) * 360;
+    if (shift) out.forEach((pt) => { pt[1] += shift; });
     return out;
   }
 
@@ -85,7 +97,7 @@ window.VT = (function () {
       if (i === last && planned(stops, hub)) { total += (hub.miles || 0) + miles(hub, stops[last]); continue; }
       const d = stops[i].miles || miles(stops[i - 1], stops[i]);
       total += d;
-      if (i <= cur) traveled += d;
+      if (i < cur || (i === cur && stageOf(stops, i) !== 'vessel')) traveled += d;
     }
     return { pct: total ? Math.round((traveled / total) * 100) : 0, traveled, total };
   }
@@ -115,16 +127,20 @@ window.VT = (function () {
     plant: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 20V10.5h2.5V7a2 2 0 0 1 2-2h3"/><path d="M11 5v-.5"/><path d="M3.5 20h17V11l-6 2.2V11l-6 2.2V10.5H6"/><path d="M10 20v-3.5h2.5V20"/></g>',
     rail: '<path fill-rule="evenodd" d="M2 5.6h14.9l4.6 4.6v5.6H2v-4.6h5.2v2h12V11.6h-6.6V7.8H2z M14.6 7.8v1.8h4.4l-1.8-1.8z"/><rect x="2" y="17.6" width="19.5" height="2"/>',
     truck: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5.5h10.5v9.5H3z"/><path d="M13.5 9h4l3.5 3.8V15h-7.5"/></g><circle cx="6.5" cy="16.5" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="16.5" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6.5" cy="16.5" r=".8"/><circle cx="17.5" cy="16.5" r=".8"/>',
-    ship: '<path d="M4 15l8-11 8 11zm-2 2h20l-2 4H4z"/>',
+    ship: '<path d="M14.5 4h3v3h2v3.5H6V8h8.5z"/><path d="M4.5 11.5h16V14H4.5z"/><path d="M2 15h20l-2.6 4.5H4.6z"/>',
+    wrench: '<path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M14.7 4.6a4.3 4.3 0 0 0-5.3 5.6L3.8 15.8a1.6 1.6 0 0 0 0 2.3l2.1 2.1a1.6 1.6 0 0 0 2.3 0l5.6-5.6a4.3 4.3 0 0 0 5.6-5.3l-2.7 2.7-2.6-.7-.7-2.6z"/>',
     dealer: '<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3.5h14v10L12 20.5 5 13.5z"/><path d="M8.6 11.6l2.6 2.6 4.8-4.8"/></g>',
     check: '<path d="M9.5 16.6 4.9 12l-1.8 1.8 6.4 6.4L21 8.7l-1.8-1.8z"/>'
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">${ICONS[k] || ICONS.rail}</svg>`;
 
   // Draws the route on a Leaflet map and returns the layer group.
-  function drawRoute(map, stops, opts = {}) {
+  // Asia-side points are drawn west of the Americas so the Pacific crossing reads left to right.
+  const wrapLng = (lng) => (lng > 100 ? lng - 360 : lng);
+  function drawRoute(map, rawStops, opts = {}) {
     const g = L.layerGroup().addTo(map);
-    if (!stops.length) return g;
+    if (!rawStops.length) return g;
+    const stops = rawStops.map((s) => ({ ...s, lng: wrapLng(s.lng) }));
     const cur = currentIndex(stops);
     const usePlan = planned(stops, opts.hub);
     if (usePlan) {
@@ -141,6 +157,12 @@ window.VT = (function () {
     for (let i = 1; i < stops.length; i++) {
       if (usePlan && i === stops.length - 1) continue;
       const pts = stops[i].path && stops[i].path.length > 1 ? stops[i].path : arc(stops[i - 1], stops[i]);
+      if (stageOf(stops, i) === 'vessel' && i === cur) {
+        // At sea: blue dashed ocean leg, ship marker partway across.
+        L.polyline(pts, { color: '#000000', weight: 7, opacity: 0.4 }).addTo(g);
+        L.polyline(pts, { color: '#5fb3ff', weight: 4, opacity: 1, dashArray: '10 8' }).addTo(g);
+        continue;
+      }
       const done = i <= cur;
       const truck = stops[i].mode === 'truck';
       if (done) {
@@ -158,6 +180,17 @@ window.VT = (function () {
       const html = i === 0
         ? `<div class="vt-pin vt-origin" style="width:40px;height:40px;padding:0;background:#EB0A1E;border:2px solid #fff;border-radius:50%;overflow:hidden"><img src="assets/toyota-logo.png" alt="Toyota" width="36" height="36" style="width:36px;height:36px;display:block">${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`
         : `<div class="vt-pin vt-${state}${last ? ' vt-dest' : ''}"${state === 'done' && !last ? ' style="background:#EB0A1E;border-color:#fff;color:#fff;width:28px;height:28px;margin:3px"' : ''}>${svg(kind)}${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`;
+      const atSea = state === 'here' && i > 0 && !last && stageOf(stops, i) === 'vessel';
+      if (atSea) {
+        const seg = arc(stops[i - 1], s), mid = seg[Math.floor(seg.length / 2)];
+        L.marker(mid, {
+          icon: L.divIcon({ html: `<div class="vt-pin vt-here" style="background:#1d6fd6;border-color:#fff">${svg('ship')}<span class="vt-pulse" style="border-color:#5fb3ff"></span></div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }),
+          zIndexOffset: 1000
+        }).bindTooltip('On the vessel', { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip vt-tip-here' })
+          .bindPopup(`<div class="vt-pop"><b>On the vessel</b><div>Sailing to ${esc(s.place || '')}</div></div>`).addTo(g);
+        L.marker([s.lat, s.lng], { icon: L.divIcon({ html: `<div class="vt-pin vt-next" style="width:22px;height:22px;margin:6px;background:#050507;border-color:#5fb3ff;color:#5fb3ff">${svg('ship')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(g);
+        return;
+      }
       const m = L.marker([s.lat, s.lng], {
         icon: L.divIcon({ html, className: '', iconSize: i === 0 ? [40, 40] : [34, 34], iconAnchor: i === 0 ? [20, 20] : [17, 17] }),
         zIndexOffset: state === 'here' ? 1000 : last ? 500 : 0
@@ -175,7 +208,7 @@ window.VT = (function () {
   function fit(map, stops) {
     if (!stops.length) return;
     map.stop();
-    const b = L.latLngBounds(stops.map((s) => [s.lat, s.lng]));
+    const b = L.latLngBounds(stops.map((s) => [s.lat, wrapLng(s.lng)]));
     map.fitBounds(b.pad(0.25), { maxZoom: 9 });
   }
 
