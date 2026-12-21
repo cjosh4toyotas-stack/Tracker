@@ -1,0 +1,21 @@
+{
+ "code": "062372",
+ "vehicle": "2026 RAV4 Plug-In Hybrid XSE",
+ "color": "",
+ "vin": "JTM7ERAV8TJ062372",
+ "eta": "",
+ "updated": "2026-12-21T03:18:08.244Z",
+ "stops": [
+  {
+   "label": "Arriving at McGrath Toyota",
+   "name": "McGrath Toyota of Iowa City",
+   "place": "Iowa City, IA",
+   "lat": 41.6465,
+   "lng": -91.5635,
+   "mode": "truck",
+   "status": "upcoming",
+   "date": "",
+   "note": ""
+  }
+ ]
+}
