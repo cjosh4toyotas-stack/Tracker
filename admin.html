@@ -577,13 +577,16 @@ async function loadPublic() {
 async function init() {
   if (!validKey(gh.token) && window.PasswordCredential && navigator.credentials) {
     try {
-      const c = await navigator.credentials.get({ password: true, mediation: 'optional' });
+      const c = await Promise.race([
+        navigator.credentials.get({ password: true, mediation: 'silent' }),
+        new Promise((r) => setTimeout(() => r(null), 2500))
+      ]);
       if (c && validKey(c.password)) { gh.token = c.password; localStorage.setItem('vt-gh', JSON.stringify(gh)); $('ghToken').value = gh.token; }
     } catch (e) {}
   }
   if (validKey(gh.token)) { $('setup').open = false; return syncFromGitHub(true); }
-  await loadPublic();
   showNoGh();
+  loadPublic();
 }
 init();
 function showNoGh() {
