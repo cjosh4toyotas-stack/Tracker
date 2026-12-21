@@ -1,0 +1,21 @@
+{
+ "code": "03P048",
+ "vehicle": "",
+ "color": "Wind Chill Pearl",
+ "vin": "2T36CRAV9VW03P048",
+ "eta": "",
+ "updated": "2026-12-21T02:37:03.672Z",
+ "stops": [
+  {
+   "label": "Arriving at McGrath Toyota",
+   "name": "McGrath Toyota of Iowa City",
+   "place": "Iowa City, IA",
+   "lat": 41.6465,
+   "lng": -91.5635,
+   "mode": "truck",
+   "status": "upcoming",
+   "date": "",
+   "note": ""
+  }
+ ]
+}
