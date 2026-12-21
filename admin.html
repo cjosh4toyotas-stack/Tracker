@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=22">
+<link rel="stylesheet" href="assets/style.css?v=23">
 <style>
 .grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -78,7 +78,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
             <option>Celestial Silver Metallic</option><option>Magnetic Gray Metallic</option><option>Underground</option><option>Storm Cloud</option>
             <option>Meteor Shower</option><option>Everest</option><option>Urban Rock</option><option>Supersonic Red</option>
             <option>Ruby Flare Pearl</option><option>Blueprint</option><option>Heritage Blue</option><option>Lunar Rock</option>
-            <option>Cavalry Blue</option><option>Solar Octane</option><option>Terra</option><option>Mudbath</option><option>Wave Maker</option>
+            <option>Cavalry Blue</option><option>Solar Octane</option><option>Terra</option><option>Mudbath</option><option>Wave Maker</option><option>Cutting Edge</option><option>Black</option>
           </datalist></div>
           <div><label>VIN</label><input id="vin" placeholder="Full VIN" autocomplete="off" style="text-transform:uppercase" maxlength="17"></div>
         </div>
@@ -152,8 +152,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=22"></script>
-<script src="assets/railroute.js?v=22"></script>
+<script src="assets/common.js?v=23"></script>
+<script src="assets/railroute.js?v=23"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
@@ -504,6 +504,7 @@ function open(k) {
   status('vinMsg', cur.temp ? 'Enter the VIN. The tracking code is its last 6.' : `Tracking code: ${cur.code}`, cur.temp ? 'err' : '');
   $('nowDate').value = today(); status('msg', ''); status('pubStatus', '');
   renderList(); render();
+  refreshColors();
 }
 let typing;
 ['vehicle', 'color', 'eta'].forEach((f) => $(f).addEventListener('input', () => {
@@ -544,6 +545,19 @@ async function applyVin() {
   status('vinMsg', `Tracking code: ${k}`, 'ok');
 }
 $('vin').addEventListener('change', applyVin);
+// Color suggestions follow the model typed in the Vehicle box.
+var ALL_COLORS;
+const MODEL_COLORS = {
+  '4runner': ['Underground', 'Heritage Blue', 'Cutting Edge', 'Black', 'Ice Cap', 'Wind Chill Pearl', 'Supersonic Red', 'Everest', 'Wave Maker']
+};
+function refreshColors() {
+  if (!ALL_COLORS) ALL_COLORS = [...$('tcolors').options].map((o) => o.value);
+  const v = ($('vehicle').value || '').toLowerCase().replace(/\s+/g, '');
+  const key = Object.keys(MODEL_COLORS).find((k) => v.includes(k));
+  $('tcolors').innerHTML = (key ? MODEL_COLORS[key] : ALL_COLORS).map((c) => `<option>${esc(c)}</option>`).join('');
+}
+$('vehicle').addEventListener('input', refreshColors);
+
 $('vin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vin').blur(); } });
 Object.entries(RailRoute.RAILROADS).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v; $('nowRR').appendChild(o); });
 $('copy').onclick = async () => { await navigator.clipboard.writeText($('link').textContent); status('pubStatus', 'Link copied.', 'ok'); };

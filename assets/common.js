@@ -22,6 +22,7 @@ window.VT = (function () {
     { group: 'Ports', name: 'Port of Portland', place: 'Portland, OR', lat: 45.61, lng: -122.75 },
     { group: 'Ports', name: 'Port of Jacksonville', place: 'Jacksonville, FL', lat: 30.4, lng: -81.55 },
     { group: 'Ports', name: 'Port of Baltimore', place: 'Baltimore, MD', lat: 39.25, lng: -76.53 },
+    { group: 'Ports', name: 'Port of New York and New Jersey', place: 'Newark, NJ', lat: 40.68, lng: -74.15 },
     { group: 'Hubs', name: 'BNSF Logistics Park Chicago', place: 'Elwood, IL', lat: 41.408, lng: -88.103 },
     { group: 'Hubs', name: 'BNSF Logistics Park Kansas City', place: 'Edgerton, KS', lat: 38.762, lng: -94.997 }
   ];
@@ -86,6 +87,63 @@ window.VT = (function () {
     return out;
   }
 
+  // Ocean legs from Japan follow the southern shipping lanes (never the Arctic/Aleutian great circle).
+  // East Coast and Gulf ports go through the Panama Canal.
+  const W = (lng) => (lng > 100 ? lng - 360 : lng);
+  const JP_EXIT = [
+    { lat: 34.73, lng: 137.33, pts: [[34.62, 137.1], [34.5, 137.02], [34.2, 137.1], [33.7, 137.8]] },  // Toyohashi, Irago Channel
+    { lat: 35.05, lng: 136.86, pts: [[34.75, 136.85], [34.45, 136.95], [34.15, 137.0], [33.7, 137.8]] }, // Nagoya
+    { lat: 35.44, lng: 139.65, pts: [[35.25, 139.75], [35.0, 139.75], [34.7, 139.95], [34.3, 140.4]] }, // Yokohama, Uraga Channel
+    { lat: 34.66, lng: 135.2, pts: [[34.4, 135.1], [34.0, 135.05], [33.6, 135.2], [33.3, 136.5], [33.6, 137.8]] } // Kobe, Kii Channel
+  ];
+  const PAC_NORTH = [[33.8, 145], [35, 160], [36.5, 180], [38, -150]];
+  const PAC_SOUTH = [[31, 150], [25, 180], [17, -140], [11, -105], [7.4, -80.5], [8.85, -79.5]];
+  const CANAL = [[9.0, -79.6], [9.12, -79.72], [9.27, -79.92], [9.4, -79.92], [9.7, -79.85]];
+  const WINDWARD = [[13, -77.5], [17.8, -75.0], [20.05, -73.85], [21.0, -74.15], [22.0, -74.55], [22.75, -74.55], [23.4, -74.3], [24.6, -73.5]];
+  function approach(t) {
+    if (t.lng < -115) { // West Coast
+      if (t.lat > 45 && t.lat < 46.4 && t.lng > -123.5) return [[46.25, -124.6], [46.24, -124.05], [46.18, -123.4], [46.1, -122.95], [45.85, -122.8]]; // Columbia River
+      if (t.lat > 46.5) return [[48.4, -124.9], [48.3, -123.5]]; // Strait of Juan de Fuca
+      if (t.lat < 34.5) return [[34.3, -120.6], [34.15, -119.7], [33.85, -118.8]]; // LA / Long Beach
+      return [];
+    }
+    if (t.lat < 31 && t.lng < -82) return [[12, -81], [16, -84], [21.8, -85.9], [25, -88]]; // Gulf via Yucatan Channel
+    const via = WINDWARD.slice();
+    if (t.lat > 40) return via.concat([[35, -73.0], [40.3, -73.8], [40.47, -74.02], [40.62, -74.05]]);          // New York / New Jersey
+    if (t.lat > 36.5 && t.lng < -75.5) return via.concat([[36.95, -75.85], [37.3, -76.05], [38.0, -76.15], [38.6, -76.4], [39.15, -76.42]]); // Chesapeake
+    if (t.lat < 32.5) return via.concat([[27.2, -76.0], [28.9, -78.6], [30.4, -81.35]]);                       // Jacksonville / Southeast
+    return via.concat([[t.lat - 0.3, -73.5]]);
+  }
+  function densify(pts, step = 1.2) {
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / step));
+      for (let k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+    }
+    return out;
+  }
+  function seaRoute(from, to) {
+    if (!(from.lng > 100)) return arc({ lat: from.lat, lng: W(from.lng) }, { lat: to.lat, lng: W(to.lng) });
+    const t = { lat: to.lat, lng: W(to.lng) };
+    const exit = JP_EXIT.find((e) => miles(e, from) < 40);
+    let pts = [[from.lat, W(from.lng)]].concat(exit ? exit.pts : [[from.lat - 0.5, from.lng]]);
+    pts = pts.concat(t.lng > -100 ? PAC_SOUTH.concat(CANAL) : PAC_NORTH).concat(approach(t)).concat([[t.lat, t.lng]]);
+    return densify(pts.map(([la, ln]) => [la, W(ln)]));
+  }
+  const lineMiles = (pts) => { let m = 0; for (let i = 1; i < pts.length; i++) m += miles({ lat: pts[i - 1][0], lng: pts[i - 1][1] }, { lat: pts[i][0], lng: pts[i][1] }); return m; };
+  // Splits a sea route at the ship's position: [sailed, ahead].
+  function splitAt(route, pos) {
+    const p = [pos[0], W(pos[1])];
+    let k = 0, best = Infinity;
+    route.forEach((q, i) => { const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (d < best) { best = d; k = i; } });
+    // keep the ship between k-1 and k+1 on the side it's actually on
+    if (k > 0 && k < route.length - 1) {
+      const dNext = (route[k + 1][0] - p[0]) ** 2 + (route[k + 1][1] - p[1]) ** 2, dPrev = (route[k - 1][0] - p[0]) ** 2 + (route[k - 1][1] - p[1]) ** 2;
+      if (dPrev < dNext) k -= 1;
+    }
+    return [route.slice(0, k + 1).concat([p]), [p].concat(route.slice(k + 1))];
+  }
+
   // Index of the stop the vehicle is at now (last stop marked done/current).
   function currentIndex(stops) {
     let idx = -1;
@@ -107,10 +165,10 @@ window.VT = (function () {
       const s = stops[i], prev = stops[i - 1];
       if (stageOf(stops, i) === 'vessel') {
         const a = s.from || prev, toPort = (s.from ? miles(prev, s.from) : 0);
-        const d = toPort + miles(a, s);
+        const sea = seaRoute(a, s), d = toPort + lineMiles(sea);
         total += d;
         if (i < cur) traveled += d;
-        else if (i === cur) traveled += toPort + (s.shipPos ? miles(a, { lat: s.shipPos[0], lng: s.shipPos[1] }) : 0);
+        else if (i === cur) traveled += toPort + (s.shipPos ? lineMiles(splitAt(sea, s.shipPos)[0]) : 0);
         continue;
       }
       const d = s.miles || miles(prev, s);
@@ -180,11 +238,11 @@ window.VT = (function () {
         const from = s.from ? { ...s.from, lng: wrapLng(s.from.lng) } : prev;
         const red = (line) => { L.polyline(line, { color: '#EB0A1E', weight: 9, opacity: 0.25 }).addTo(g); L.polyline(line, { color: '#ff2a3d', weight: 4, opacity: 1 }).addTo(g); };
         if (s.from) red(arc(prev, from));                 // plant to departure port
-        if (i < cur) { red(arc(from, s)); continue; }     // already docked
+        const sea = seaRoute(s.from || rawStops[i - 1], rawStops[i]);
+        if (i < cur) { red(sea); continue; }              // already docked
         if (i > cur) continue;
-        const ship = s.shipPos ? { lat: s.shipPos[0], lng: s.shipPos[1] } : null;
-        const ahead = ship ? arc(ship, s) : arc(from, s);
-        if (ship) red(arc(from, ship));                   // sailed so far
+        let ahead = sea;
+        if (s.shipPos) { const [sailed, rest] = splitAt(sea, s.shipPos); red(sailed); ahead = rest; }
         L.polyline(ahead, { color: '#000000', weight: 7, opacity: 0.4 }).addTo(g);
         L.polyline(ahead, { color: '#5fb3ff', weight: 4, opacity: 1, dashArray: '10 8' }).addTo(g);
         continue;
@@ -209,7 +267,7 @@ window.VT = (function () {
       const atSea = state === 'here' && i > 0 && !last && stageOf(stops, i) === 'vessel';
       if (atSea) {
         const from = s.from ? { ...s.from, lng: wrapLng(s.from.lng) } : stops[i - 1];
-        const seg = arc(from, s), mid = s.shipPos ? [s.shipPos[0], s.shipPos[1]] : seg[Math.floor(seg.length / 2)];
+        const seg = seaRoute(s.from || rawStops[i - 1], rawStops[i]), mid = s.shipPos ? [s.shipPos[0], wrapLng(s.shipPos[1])] : seg[Math.floor(seg.length / 2)];
         if (s.from && miles(stops[0], from) > 60) L.marker([from.lat, from.lng], { icon: L.divIcon({ html: `<div class="vt-pin" style="width:22px;height:22px;margin:6px;background:#EB0A1E;border-color:#fff;color:#fff">${svg('check')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }) })
           .bindPopup(`<div class="vt-pop"><b>Departed</b><div>${esc(s.from.place || '')}</div></div>`).addTo(g);
         L.marker(mid, {
@@ -253,5 +311,5 @@ window.VT = (function () {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { API, PRESETS, MODES, STAGES, stageOf, planned, originName, miles, arc, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
+  return { API, PRESETS, MODES, STAGES, stageOf, planned, originName, miles, arc, seaRoute, splitAt, lineMiles, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
 })();
