@@ -1,5 +1,6 @@
 // Shared map + data helpers for the client page and the admin page.
 window.VT = (function () {
+  const API = 'https://mcgrath-tracker.jahloverules.workers.dev';
   // Common Toyota origins and the dealership. Coordinates are city-level.
   const PRESETS = [
     { group: 'Destination', name: 'McGrath Toyota of Iowa City', place: 'Iowa City, IA', lat: 41.6465, lng: -91.5635 },
@@ -252,5 +253,5 @@ window.VT = (function () {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { PRESETS, MODES, STAGES, stageOf, planned, originName, miles, arc, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
+  return { API, PRESETS, MODES, STAGES, stageOf, planned, originName, miles, arc, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
 })();

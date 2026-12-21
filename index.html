@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=21">
+<link rel="stylesheet" href="assets/style.css?v=22">
 </head>
 <body>
 <header class="top">
@@ -20,7 +20,7 @@
 <main id="app" class="wrap"><div class="msg">Loading your vehicle&hellip;</div></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=21"></script>
+<script src="assets/common.js?v=22"></script>
 <script>
 (async function () {
   const app = document.getElementById('app');
@@ -31,7 +31,9 @@
   }
   let d;
   try {
-    const r = await fetch(`vehicles/${code}.json?t=${Date.now()}`, { cache: 'no-store' });
+    let r = null;
+    try { r = await fetch(`${VT.API}/v/${code}`, { cache: 'no-store' }); } catch (e) {}
+    if (!r || !r.ok) r = await fetch(`vehicles/${code}.json?t=${Date.now()}`, { cache: 'no-store' }); // not on the server yet or server unreachable: last GitHub copy
     if (!r.ok) throw 0;
     d = await r.json();
   } catch (e) {

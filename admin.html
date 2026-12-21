@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=21">
+<link rel="stylesheet" href="assets/style.css?v=22">
 <style>
 .grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -65,7 +65,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     <div class="card">
       <h3>Vehicles</h3>
       <div id="list"></div>
-      <div class="btns"><button class="btn red" id="new">+ New vehicle</button><button class="btn" id="refresh">Load from GitHub</button></div>
+      <div class="btns"><button class="btn red" id="new">+ New vehicle</button><button class="btn" id="refresh">Reload</button></div>
     </div>
 
     <div id="editor" style="display:none">
@@ -136,15 +136,12 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     </div>
 
     <div class="card">
-      <details id="setup"><summary>GitHub settings</summary>
-        <label>Owner</label><input id="ghOwner">
-        <label>Repo</label><input id="ghRepo">
-        <label>Branch</label><input id="ghBranch" value="main">
-        <form id="ghForm" autocomplete="on" onsubmit="return false">
-          <input type="text" name="username" autocomplete="username" value="Tracker GitHub key" readonly style="display:none">
-          <label>GitHub key (starts with github_pat_). Chrome will offer to save it as a password, click Save.</label>
-          <input id="ghToken" name="password" type="password" autocomplete="current-password">
-          <div class="btns"><button class="btn red" id="saveGh" type="submit">Save settings</button></div>
+      <details id="setup"><summary>Connection</summary>
+        <form id="pwForm" autocomplete="on" onsubmit="return false">
+          <input type="text" name="username" autocomplete="username" value="McGrath Tracker" readonly style="display:none">
+          <label id="pwLbl">Tracker password</label>
+          <input id="pw" name="password" type="password" autocomplete="current-password">
+          <div class="btns"><button class="btn red" id="pwBtn" type="submit">Connect</button></div>
         </form>
         <div class="status" id="ghStatus"></div>
       </details>
@@ -155,8 +152,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=21"></script>
-<script src="assets/railroute.js?v=21"></script>
+<script src="assets/common.js?v=22"></script>
+<script src="assets/railroute.js?v=22"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
@@ -167,36 +164,30 @@ let cur = null, busy = false;
 const today = () => new Date().toLocaleDateString('en-CA');
 function status(id, msg, cls = '') { $(id).textContent = msg; $(id).className = 'status ' + cls; }
 
-// ---------- GitHub ----------
-const gh = JSON.parse(localStorage.getItem('vt-gh') || '{}');
-if (!gh.owner && location.hostname.endsWith('github.io')) gh.owner = location.hostname.split('.')[0];
-if (!gh.repo && location.hostname.endsWith('github.io')) gh.repo = location.pathname.split('/').filter(Boolean)[0] || '';
-$('ghOwner').value = gh.owner || ''; $('ghRepo').value = gh.repo || ''; $('ghBranch').value = gh.branch || 'main'; $('ghToken').value = gh.token || '';
-const api = (path, opt = {}) => fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}${path ? '/' + path : ''}`, {
-  ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${gh.token}`, ...(opt.headers || {}) }
-});
-const validKey = (t) => /^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t || '');
-$('saveGh').onclick = async () => {
-  const tok = $('ghToken').value.trim();
-  if (!validKey(tok)) return status('ghStatus', `That's not a GitHub key. It should start with github_pat_ (what you pasted starts with "${tok.slice(0, 6)}…"). Copy the key GitHub shows right after you click Generate token.`, 'err');
-  Object.assign(gh, { owner: $('ghOwner').value.trim(), repo: $('ghRepo').value.trim(), branch: $('ghBranch').value.trim() || 'main', token: tok });
-  localStorage.setItem('vt-gh', JSON.stringify(gh));
-  status('ghStatus', 'Checking the key…');
-  try {
-    const r = await api(''); const j = await r.json();
-    if (!r.ok) throw new Error(j.message || r.status);
-    if (j.permissions && !j.permissions.push) throw new Error('token can read but not write. Set Contents to Read and write.');
-    status('ghStatus', `Saved and connected to ${j.full_name}.`, 'ok');
-    const bn = document.getElementById('nogh'); if (bn) bn.remove();
-    // Keep the key in Chrome's password manager so it survives cleared site data and syncs to other Macs.
-    try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: 'Tracker GitHub key', password: gh.token, name: 'Tracker GitHub key' })); } catch (e) {}
-    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
-    $('setup').open = false;
-    await syncFromGitHub(true);
-  } catch (e) { status('ghStatus', 'Saved, but GitHub rejected the token: ' + e.message, 'err'); }
-};
-const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
-const unb64 = (s) => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
+// ---------- Data: Cloudflare (VT.API). Password lives on the server; Chrome remembers it. ----------
+const gh = { owner: 'cjosh4toyotas-stack', repo: 'Tracker', branch: 'main' }; // only used to import the old GitHub copies once
+let pass = localStorage.getItem('vt-pass') || '';
+const wapi = (path, opt = {}) => fetch(VT.API + path, { ...opt, headers: { 'Content-Type': 'application/json', 'X-Pass': pass, ...(opt.headers || {}) } });
+let setupMode = false;
+async function connect(p, quiet) {
+  pass = p;
+  if (setupMode) {
+    const r = await wapi('/admin/setup', { method: 'POST', body: JSON.stringify({ pass: p }) });
+    if (!r.ok) { status('ghStatus', (await r.json()).error || 'Could not set the password.', 'err'); return false; }
+    setupMode = false;
+  }
+  let r;
+  try { r = await wapi('/admin/check'); } catch (e) { status('ghStatus', 'Can\'t reach the tracker server. Check the internet connection.', 'err'); return false; }
+  if (r.status === 401) { pass = ''; localStorage.removeItem('vt-pass'); if (!quiet) status('ghStatus', 'Wrong password.', 'err'); return false; }
+  if (!r.ok) { status('ghStatus', 'Tracker server error, try again.', 'err'); return false; }
+  localStorage.setItem('vt-pass', p);
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  const bn = $('nogh'); if (bn) bn.remove();
+  $('setup').open = false; status('ghStatus', 'Connected.', 'ok');
+  await syncAll();
+  return true;
+}
+$('pwBtn').onclick = () => { const p = $('pw').value; if (p.length < 8) return status('ghStatus', 'Password needs at least 8 characters.', 'err'); connect(p); };
 
 // ---------- map ----------
 const map = L.map('amap', { worldCopyJump: true }).setView([42, -100], 4);
@@ -302,31 +293,25 @@ async function rerouteAll() { for (let i = 1; i < cur.stops.length; i++) if (cur
 async function commit(msg) {
   saveLocal(); render();
   if (cur.temp) return;
-  if (!gh.token) {
-    const m = 'NOT PUBLISHED. This browser isn\'t connected to GitHub. Open GitHub settings at the bottom and paste your token.';
-    status('pubStatus', m, 'err'); status('msg', m, 'err'); $('setup').open = true; return;
+  if (!pass) {
+    const m = 'NOT PUBLISHED. This computer isn\'t connected. Type your tracker password at the top.';
+    status('pubStatus', m, 'err'); status('msg', m, 'err'); return;
   }
   status('pubStatus', 'Publishing…');
-  const path = `contents/vehicles/${cur.code}.json`;
   const { code: c, vehicle, color, vin, eta, updated, stops, hub } = cur;
   const pubHub = hub ? { lat: hub.lat, lng: hub.lng, path: hub.path, miles: hub.miles } : undefined; // no hub name or city published
-  const body = JSON.stringify({ code: c, vehicle, color, vin, eta, updated, hub: pubHub, stops }, null, 1);
+  const pub = { code: c, vehicle, color, vin, eta, updated, hub: pubHub, stops };
+  const admin = { ...cur }; delete admin._remote;
   try {
-    let sha; const g = await api(`${path}?ref=${gh.branch}`);
-    if (g.ok) {
-      const gj = await g.json(); sha = gj.sha;
-      const remote = JSON.parse(unb64(gj.content));
-      // Never overwrite a newer version saved from another browser.
-      if (cur._remote && remote.updated && remote.updated > cur._remote) {
-        const keep = cur.code; all[keep] = mergeRemote(remote, all[keep]); localStorage.setItem(STORE, JSON.stringify(all)); open(keep);
-        const m = 'This vehicle was updated from another browser. Loaded the latest version, re-enter your last change.';
-        status('msg', m, 'err'); status('pubStatus', m, 'err'); return;
-      }
+    const r = await wapi('/admin/v/' + c, { method: 'PUT', body: JSON.stringify({ admin, pub, base: cur._remote }) });
+    if (r.status === 409) {
+      const j = await r.json(); all[c] = { ...j.current, _remote: j.current.updated }; localStorage.setItem(STORE, JSON.stringify(all)); open(c);
+      const m = 'This vehicle was updated from another computer. Loaded the latest version, re-enter your last change.';
+      status('msg', m, 'err'); status('pubStatus', m, 'err'); return;
     }
-    const r = await api(path, { method: 'PUT', body: JSON.stringify({ message: msg || `Update ${cur.code}`, content: b64(body), branch: gh.branch, ...(sha ? { sha } : {}) }) });
-    if (!r.ok) throw new Error((await r.json()).message || r.status);
+    if (!r.ok) throw new Error((await r.json()).error || r.status);
     cur._remote = cur.updated; localStorage.setItem(STORE, JSON.stringify(all));
-    status('pubStatus', 'Published. The client page updates in about a minute.', 'ok');
+    status('pubStatus', 'Published. The client page shows it right away.', 'ok');
   } catch (e) { status('pubStatus', 'Publish failed: ' + e.message, 'err'); }
 }
 
@@ -553,10 +538,7 @@ async function applyVin() {
   saveLocal();
   if (published) {
     await commit(`Code ${old} -> ${k}`);
-    if (gh.token) {
-      const g = await api(`contents/vehicles/${old}.json?ref=${gh.branch}`);
-      if (g.ok) { const { sha } = await g.json(); await api(`contents/vehicles/${old}.json`, { method: 'DELETE', body: JSON.stringify({ message: `Move ${old} to ${k}`, sha, branch: gh.branch }) }); }
-    }
+    if (pass) await wapi('/admin/v/' + old, { method: 'DELETE' });
   }
   open(k);
   status('vinMsg', `Tracking code: ${k}`, 'ok');
@@ -580,84 +562,84 @@ $('copyMsg').onclick = async () => { await navigator.clipboard.writeText($('cMsg
 async function deleteVehicle(k) {
   const v = all[k]; if (!v) return;
   if (!confirm(`Delete ${v.vehicle || 'Untitled'} (${k})? This removes it here and from the client page.`)) return;
-  if (gh.token) {
-    const g = await api(`contents/vehicles/${k}.json?ref=${gh.branch}`);
-    if (g.ok) { const { sha } = await g.json(); await api(`contents/vehicles/${k}.json`, { method: 'DELETE', body: JSON.stringify({ message: `Remove ${k}`, sha, branch: gh.branch }) }); }
+  if (pass) {
+    const r = await wapi('/admin/v/' + k, { method: 'DELETE' });
+    if (!r.ok) return alert('Could not delete it from the server. Try again.');
   }
   delete all[k];
   if (cur && cur.code === k) { cur = null; $('editor').style.display = 'none'; if (routeLayer) map.removeLayer(routeLayer); }
   localStorage.setItem(STORE, JSON.stringify(all)); renderList();
 }
 $('del').onclick = () => cur && deleteVehicle(cur.code);
-// GitHub is the master copy. Local copies only fill in what isn't published (hub name/city).
+// The server is the master copy. On first connect, vehicles from the old GitHub files and this browser are moved over.
 function mergeRemote(remote, local) {
   const v = { ...remote, _remote: remote.updated };
-  if (v.hub && local && local.hub && Math.abs(local.hub.lat - v.hub.lat) < 1e-3 && Math.abs(local.hub.lng - v.hub.lng) < 1e-3) {
+  if (v.hub && !v.hub.name && local && local.hub && Math.abs(local.hub.lat - v.hub.lat) < 1e-3 && Math.abs(local.hub.lng - v.hub.lng) < 1e-3) {
     v.hub = { ...v.hub, name: local.hub.name, place: local.hub.place };
   }
   return v;
 }
-async function syncFromGitHub(quiet) {
-  if (!gh.token) { $('setup').open = true; if (!quiet) status('ghStatus', 'Add your token to load vehicles from GitHub.', 'err'); return; }
-  const r = await api(`contents/vehicles?ref=${gh.branch}`);
-  if (!r.ok) { status('ghStatus', 'Could not read vehicles from GitHub. Check the token.', 'err'); return; }
-  const pending = [];
-  for (const f of (await r.json()).filter((f) => f.name.endsWith('.json'))) {
-    const k = f.name.replace('.json', ''); if (k === 'DEMO01') continue;
-    const fr = await api(`contents/vehicles/${f.name}?ref=${gh.branch}`);
-    const remote = JSON.parse(unb64((await fr.json()).content));
-    const local = all[k];
-    // Changes made in this browser that never reached GitHub: keep them and publish.
-    if (local && !local.temp && !local._remote && (local.updated || '') > (remote.updated || '')) {
-      local._remote = remote.updated; pending.push(k); continue;
+async function oldGitHubCopies() {
+  const out = {};
+  try {
+    const r = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/vehicles?ref=${gh.branch}`);
+    if (!r.ok) return out;
+    for (const f of (await r.json()).filter((f) => f.name.endsWith('.json'))) {
+      const k = f.name.replace('.json', ''); if (k === 'DEMO01') continue;
+      const fr = await fetch(`vehicles/${f.name}?t=${Date.now()}`, { cache: 'no-store' });
+      if (fr.ok) out[k] = await fr.json();
     }
+  } catch (e) {}
+  return out;
+}
+async function syncAll() {
+  if (!pass) return;
+  const r = await wapi('/admin/list');
+  if (!r.ok) { status('ghStatus', 'Could not load vehicles from the server.', 'err'); return; }
+  const server = await r.json();
+  const pending = [];
+  if (!localStorage.getItem('vt-migrated')) {
+    const old = await oldGitHubCopies();
+    for (const [k, v] of Object.entries(old)) if (!server[k] && !all[k]) all[k] = { ...v };
+    for (const [k, v] of Object.entries(old)) if (!server[k] && all[k] && (all[k].updated || '') < (v.updated || '')) all[k] = mergeRemote(v, all[k]);
+  }
+  for (const [k, remote] of Object.entries(server)) {
+    const local = all[k];
+    if (local && !local.temp && (local.updated || '') > (remote.updated || '')) { local._remote = remote.updated; pending.push(k); continue; }
     all[k] = mergeRemote(remote, local);
   }
-  // Vehicles that only exist in this browser get published too.
-  Object.keys(all).forEach((k) => { const v = all[k]; if (!v.temp && !v._remote && v.stops && v.stops.length > 1 && !pending.includes(k)) pending.push(k); });
+  Object.keys(all).forEach((k) => { const v = all[k]; if (!server[k] && !v.temp && v.stops && v.stops.length > 1 && !pending.includes(k)) { delete v._remote; pending.push(k); } });
   localStorage.setItem(STORE, JSON.stringify(all));
   renderList();
-  for (const k of pending) { open(k); await commit(`Publish changes saved in this browser (${k})`); }
+  for (const k of pending) { open(k); await commit(`Sync ${k}`); }
+  localStorage.setItem('vt-migrated', '1');
   if (cur && all[cur.code]) open(cur.code);
-  if (pending.length) status('ghStatus', `Published ${pending.length} vehicle(s) that were only saved in this browser.`, 'ok');
 }
-$('refresh').onclick = () => syncFromGitHub();
+$('refresh').onclick = () => syncAll();
 renderList();
-// Show published vehicles even before the key is entered (read-only).
-async function loadPublic() {
-  try {
-    const r = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/vehicles?ref=${gh.branch || 'main'}`);
-    if (!r.ok) return;
-    for (const f of (await r.json()).filter((f) => f.name.endsWith('.json'))) {
-      const k = f.name.replace('.json', ''); if (k === 'DEMO01' || all[k]) continue;
-      const fr = await fetch(`vehicles/${f.name}?t=${Date.now()}`, { cache: 'no-store' });
-      if (fr.ok) all[k] = mergeRemote(await fr.json(), null);
-    }
-    localStorage.setItem(STORE, JSON.stringify(all)); renderList();
-  } catch (e) {}
+function showNoGh(first) {
+  const old = $('nogh'); if (old) old.remove();
+  const b = document.createElement('form'); b.id = 'nogh'; b.autocomplete = 'on'; b.onsubmit = () => false;
+  b.style.cssText = 'background:#7a0a14;color:#fff;padding:12px 20px;font-weight:700;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
+  b.innerHTML = `<span>${first ? 'Create your tracker password (8+ characters). Chrome will offer to save it:' : 'Type your tracker password to connect this computer:'}</span>` +
+    '<input type="text" name="username" autocomplete="username" value="McGrath Tracker" readonly style="display:none">' +
+    `<input id="bannerPw" name="password" type="password" autocomplete="${first ? 'new-password' : 'current-password'}" style="max-width:260px;margin:0">` +
+    '<button class="btn" type="submit" style="background:#fff;color:#7a0a14">Connect</button><span id="bannerMsg"></span>';
+  document.body.insertBefore(b, document.body.children[1]);
+  b.onsubmit = async () => {
+    const p = $('bannerPw').value;
+    if (p.length < 8) { $('bannerMsg').textContent = 'At least 8 characters.'; return false; }
+    $('bannerMsg').textContent = 'Connecting…';
+    if (!(await connect(p))) $('bannerMsg').textContent = first ? 'Could not set it. Try again.' : 'Wrong password.';
+    return false;
+  };
 }
 async function init() {
-  if (!validKey(gh.token) && window.PasswordCredential && navigator.credentials) {
-    try {
-      const c = await Promise.race([
-        navigator.credentials.get({ password: true, mediation: 'silent' }),
-        new Promise((r) => setTimeout(() => r(null), 2500))
-      ]);
-      if (c && validKey(c.password)) { gh.token = c.password; localStorage.setItem('vt-gh', JSON.stringify(gh)); $('ghToken').value = gh.token; }
-    } catch (e) {}
-  }
-  if (validKey(gh.token)) { $('setup').open = false; return syncFromGitHub(true); }
-  showNoGh();
-  loadPublic();
+  if (pass && await connect(pass, true)) return;
+  try { const r = await fetch(VT.API + '/admin/status'); setupMode = !(await r.json()).setup; } catch (e) {}
+  showNoGh(setupMode);
 }
 init();
-function showNoGh() {
-  const b = document.createElement('div'); b.id = 'nogh';
-  b.style.cssText = 'background:#7a0a14;color:#fff;padding:12px 20px;font-weight:700;text-align:center';
-  b.textContent = 'Not connected to GitHub, so updates here will NOT reach the client page. Paste your GitHub key (starts with github_pat_) under GitHub settings below.';
-  document.body.insertBefore(b, document.body.children[1]);
-  $('setup').open = true;
-}
 </script>
 </body>
 </html>
