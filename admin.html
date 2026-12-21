@@ -136,9 +136,12 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         <label>Owner</label><input id="ghOwner">
         <label>Repo</label><input id="ghRepo">
         <label>Branch</label><input id="ghBranch" value="main">
-        <label>Fine-grained token (Contents: read &amp; write on this repo only). Stays in this browser.</label>
-        <input id="ghToken" type="password" autocomplete="off">
-        <div class="btns"><button class="btn red" id="saveGh">Save settings</button></div>
+        <form id="ghForm" autocomplete="on" onsubmit="return false">
+          <input type="text" name="username" autocomplete="username" value="Tracker GitHub key" readonly style="display:none">
+          <label>GitHub key (starts with github_pat_). Chrome will offer to save it as a password, click Save.</label>
+          <input id="ghToken" name="password" type="password" autocomplete="current-password">
+          <div class="btns"><button class="btn red" id="saveGh" type="submit">Save settings</button></div>
+        </form>
         <div class="status" id="ghStatus"></div>
       </details>
     </div>
@@ -165,20 +168,26 @@ const gh = JSON.parse(localStorage.getItem('vt-gh') || '{}');
 if (!gh.owner && location.hostname.endsWith('github.io')) gh.owner = location.hostname.split('.')[0];
 if (!gh.repo && location.hostname.endsWith('github.io')) gh.repo = location.pathname.split('/').filter(Boolean)[0] || '';
 $('ghOwner').value = gh.owner || ''; $('ghRepo').value = gh.repo || ''; $('ghBranch').value = gh.branch || 'main'; $('ghToken').value = gh.token || '';
-if (!gh.token) $('setup').open = true;
 const api = (path, opt = {}) => fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}${path ? '/' + path : ''}`, {
   ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${gh.token}`, ...(opt.headers || {}) }
 });
+const validKey = (t) => /^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t || '');
 $('saveGh').onclick = async () => {
-  Object.assign(gh, { owner: $('ghOwner').value.trim(), repo: $('ghRepo').value.trim(), branch: $('ghBranch').value.trim() || 'main', token: $('ghToken').value.trim() });
+  const tok = $('ghToken').value.trim();
+  if (!validKey(tok)) return status('ghStatus', `That's not a GitHub key. It should start with github_pat_ (what you pasted starts with "${tok.slice(0, 6)}…"). Copy the key GitHub shows right after you click Generate token.`, 'err');
+  Object.assign(gh, { owner: $('ghOwner').value.trim(), repo: $('ghRepo').value.trim(), branch: $('ghBranch').value.trim() || 'main', token: tok });
   localStorage.setItem('vt-gh', JSON.stringify(gh));
-  status('ghStatus', 'Saved. Checking the token…');
+  status('ghStatus', 'Checking the key…');
   try {
     const r = await api(''); const j = await r.json();
     if (!r.ok) throw new Error(j.message || r.status);
     if (j.permissions && !j.permissions.push) throw new Error('token can read but not write. Set Contents to Read and write.');
     status('ghStatus', `Saved and connected to ${j.full_name}.`, 'ok');
     const bn = document.getElementById('nogh'); if (bn) bn.remove();
+    // Keep the key in Chrome's password manager so it survives cleared site data and syncs to other Macs.
+    try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: 'Tracker GitHub key', password: gh.token, name: 'Tracker GitHub key' })); } catch (e) {}
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+    $('setup').open = false;
     await syncFromGitHub(true);
   } catch (e) { status('ghStatus', 'Saved, but GitHub rejected the token: ' + e.message, 'err'); }
 };
@@ -552,12 +561,37 @@ async function syncFromGitHub(quiet) {
 }
 $('refresh').onclick = () => syncFromGitHub();
 renderList();
-if (gh.token) syncFromGitHub(true);
-else {
+// Show published vehicles even before the key is entered (read-only).
+async function loadPublic() {
+  try {
+    const r = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/vehicles?ref=${gh.branch || 'main'}`);
+    if (!r.ok) return;
+    for (const f of (await r.json()).filter((f) => f.name.endsWith('.json'))) {
+      const k = f.name.replace('.json', ''); if (k === 'DEMO01' || all[k]) continue;
+      const fr = await fetch(`vehicles/${f.name}?t=${Date.now()}`, { cache: 'no-store' });
+      if (fr.ok) all[k] = mergeRemote(await fr.json(), null);
+    }
+    localStorage.setItem(STORE, JSON.stringify(all)); renderList();
+  } catch (e) {}
+}
+async function init() {
+  if (!validKey(gh.token) && window.PasswordCredential && navigator.credentials) {
+    try {
+      const c = await navigator.credentials.get({ password: true, mediation: 'optional' });
+      if (c && validKey(c.password)) { gh.token = c.password; localStorage.setItem('vt-gh', JSON.stringify(gh)); $('ghToken').value = gh.token; }
+    } catch (e) {}
+  }
+  if (validKey(gh.token)) { $('setup').open = false; return syncFromGitHub(true); }
+  await loadPublic();
+  showNoGh();
+}
+init();
+function showNoGh() {
   const b = document.createElement('div'); b.id = 'nogh';
   b.style.cssText = 'background:#7a0a14;color:#fff;padding:12px 20px;font-weight:700;text-align:center';
-  b.textContent = 'This browser is not connected to GitHub, so updates here will NOT reach the client page. Paste your token under GitHub settings at the bottom.';
+  b.textContent = 'Not connected to GitHub, so updates here will NOT reach the client page. Paste your GitHub key (starts with github_pat_) under GitHub settings below.';
   document.body.insertBefore(b, document.body.children[1]);
+  $('setup').open = true;
 }
 </script>
 </body>
