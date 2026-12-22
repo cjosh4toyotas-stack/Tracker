@@ -23,7 +23,7 @@ window.VT = (function () {
     { group: 'Ports', name: 'Port of Jacksonville', place: 'Jacksonville, FL', lat: 30.4, lng: -81.55 },
     { group: 'Ports', name: 'Port of Baltimore', place: 'Baltimore, MD', lat: 39.25, lng: -76.53 },
     { group: 'Ports', name: 'Port of New York and New Jersey', place: 'Newark, NJ', lat: 40.68, lng: -74.15 },
-    { group: 'Hubs', name: 'BNSF Logistics Park Chicago', place: 'Elwood, IL', lat: 41.395, lng: -88.135 },
+    { group: 'Hubs', name: 'BNSF Logistics Park Chicago', place: 'Elwood, IL', lat: 41.390, lng: -88.149 },
     { group: 'Hubs', name: 'BNSF Logistics Park Kansas City', place: 'Edgerton, KS', lat: 38.762, lng: -94.997 }
   ];
 
