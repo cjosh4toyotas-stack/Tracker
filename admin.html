@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=24">
+<link rel="stylesheet" href="assets/style.css?v=25">
 <style>
 .grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -71,6 +71,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
     <div id="editor" style="display:none">
       <div class="card">
         <h3><span class="num">1</span>Vehicle</h3>
+        <label>Client name <small style="color:var(--muted);font-weight:400">(only you see this, never on the client page)</small></label><input id="client" placeholder="Client name" autocomplete="off">
         <label>Vehicle</label><input id="vehicle" placeholder="2027 RAV4 Limited AWD">
         <div class="row">
           <div><label>Color (window sticker name)</label><input id="color" list="tcolors" placeholder="Midnight Black Metallic" autocomplete="off"><datalist id="tcolors">
@@ -152,8 +153,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=24"></script>
-<script src="assets/railroute.js?v=24"></script>
+<script src="assets/common.js?v=25"></script>
+<script src="assets/railroute.js?v=25"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
@@ -477,7 +478,7 @@ async function removeStop(i) {
 // ---------- render ----------
 function renderList() {
   const keys = Object.keys(all).sort((a, b) => (all[b].updated || '').localeCompare(all[a].updated || ''));
-  $('list').innerHTML = keys.map((k) => `<div class="vrow"><button class="btn pick ${cur && cur.code === k ? 'on' : ''}" data-k="${k}">${esc(all[k].vehicle || 'Untitled')} <small style="color:var(--muted)">${all[k].temp ? 'needs VIN' : 'VIN …' + k}</small></button><button class="btn delv" data-k="${k}" title="Delete">&times;</button></div>`).join('') || '<div class="status">No vehicles yet.</div>';
+  $('list').innerHTML = keys.map((k) => `<div class="vrow"><button class="btn pick ${cur && cur.code === k ? 'on' : ''}" data-k="${k}">${all[k].client ? `<b>${esc(all[k].client)}</b> · ` : ''}${esc(all[k].vehicle || 'Untitled')} <small style="color:var(--muted)">${all[k].temp ? 'needs VIN' : 'VIN …' + k}</small></button><button class="btn delv" data-k="${k}" title="Delete">&times;</button></div>`).join('') || '<div class="status">No vehicles yet.</div>';
   $('list').querySelectorAll('.pick').forEach((b) => b.onclick = () => open(b.dataset.k));
   $('list').querySelectorAll('.delv').forEach((b) => b.onclick = () => deleteVehicle(b.dataset.k));
 }
@@ -506,8 +507,8 @@ function open(k) {
   if (cur.stops.length > 1 && !cur.stops[0].origin) cur.stops[0].origin = true;
   const d = cur.stops[cur.stops.length - 1]; d.mode = 'truck';
   $('editor').style.display = '';
-  $('cName').value = ''; msgEdited = false;
-  ['vehicle', 'color', 'eta'].forEach((f) => $(f).value = cur[f] || '');
+  $('cName').value = (cur.client || '').split(/\s+/)[0] || ''; delete $('cName').dataset.typed; msgEdited = false;
+  ['client', 'vehicle', 'color', 'eta'].forEach((f) => $(f).value = cur[f] || '');
   $('vin').value = cur.vin || (cur.temp ? '' : cur.code);
   status('vinMsg', cur.temp ? 'Enter the VIN. The tracking code is its last 6.' : `Tracking code: ${cur.code}`, cur.temp ? 'err' : '');
   $('nowDate').value = today(); status('msg', ''); status('pubStatus', '');
@@ -519,8 +520,9 @@ function open(k) {
   refreshColors();
 }
 let typing;
-['vehicle', 'color', 'eta'].forEach((f) => $(f).addEventListener('input', () => {
+['client', 'vehicle', 'color', 'eta'].forEach((f) => $(f).addEventListener('input', () => {
   if (!cur) return; cur[f] = $(f).value.trim(); saveLocal();
+  if (f === 'client') { renderList(); if (!$('cName').dataset.typed) { $('cName').value = cur.client.split(/\s+/)[0] || ''; msgEdited = false; refreshMsg(); } }
   clearTimeout(typing); typing = setTimeout(() => commit(`Details ${cur.code}`), 1500);
 }));
 function vin6(v) {
@@ -582,7 +584,7 @@ function buildMsg() {
   return `${name ? 'Hi ' + name + ', h' : 'H'}ere's a live tracker for ${veh} so you can follow it on its way.\n${$('link').textContent}\nJosh at McGrath Toyota`;
 }
 function refreshMsg() { if (!msgEdited) $('cMsg').value = buildMsg(); }
-$('cName').addEventListener('input', () => { msgEdited = false; refreshMsg(); });
+$('cName').addEventListener('input', () => { $('cName').dataset.typed = '1'; msgEdited = false; refreshMsg(); });
 $('cMsg').addEventListener('input', () => { msgEdited = true; });
 $('copyMsg').onclick = async () => { await navigator.clipboard.writeText($('cMsg').value); status('pubStatus', 'Message copied. Paste it into your text to the client.', 'ok'); };
 async function deleteVehicle(k) {
