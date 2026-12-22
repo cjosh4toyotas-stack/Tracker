@@ -103,7 +103,8 @@ window.VT = (function () {
   // Japan to Toyota Portland (PDX): a southerly arc that bows south mid-Pacific, then rises to the Columbia River.
   const PAC_PDX = [[33.2, 145], [31.5, 155], [30.5, 165], [30.2, 175], [30.6, -175], [31.8, -165], [33.6, -155], [36, -145], [39, -137], [42.3, -130.5], [44.8, -126.5]];
   const PAC_SOUTH = [[31, 150], [25, 180], [17.5, -158], [14, -130], [11, -105], [6.9, -80.2], [7.3, -79.6], [8.4, -79.45], [8.85, -79.5]];
-  const CANAL = [[9.0, -79.6], [9.12, -79.72], [9.27, -79.92], [9.4, -79.92], [9.7, -79.85]];
+  // Panama Canal, Pacific to Caribbean: Balboa, Miraflores and Pedro Miguel locks, Culebra Cut, Gatun Lake, Gatun locks, Limon Bay.
+  const CANAL = [[8.89, -79.53], [8.94, -79.565], [9.0, -79.59], [9.02, -79.61], [9.05, -79.64], [9.09, -79.67], [9.12, -79.69], [9.12, -79.74], [9.16, -79.8], [9.21, -79.85], [9.27, -79.92], [9.33, -79.92], [9.4, -79.92], [9.7, -79.85]];
   const WINDWARD = [[13, -77.5], [17.8, -75.0], [20.05, -73.85], [21.0, -74.15], [22.0, -74.55], [22.75, -74.55], [23.4, -74.3], [24.6, -73.5]];
   function approach(t) {
     if (t.lng < -115) { // West Coast
@@ -150,6 +151,19 @@ window.VT = (function () {
     acc = 0;
     while (b < route.length - 1 && acc < win) { acc += seg(b, b + 1); b++; }
     if (a === k && k > 0 && off < 0.05) a = k - 1;
+    // Never cut a corner: in the canal, river mouths and straits the shortcut line would cross land,
+    // so pull the join point back until every skipped lane point stays within a hair of the shortcut.
+    const devi = (from, to, i, j) => {
+      let m = 0; const dx = to[0] - from[0], dy = to[1] - from[1], L2 = dx * dx + dy * dy || 1e-9;
+      for (let x = Math.min(i, j); x <= Math.max(i, j); x++) {
+        const q = route[x], t = Math.max(0, Math.min(1, ((q[0] - from[0]) * dx + (q[1] - from[1]) * dy) / L2));
+        m = Math.max(m, Math.hypot(q[0] - from[0] - t * dx, q[1] - from[1] - t * dy));
+      }
+      return m;
+    };
+    const TOL = Math.max(0.03, Math.min(0.6, off * 0.5));
+    while (b > k + 1 && devi(p, route[b], k, b) > TOL) b--;
+    while (a < k - 1 && devi(route[a], p, a, k) > TOL) a++;
     const curve = (from, to) => { const out = []; for (let t = 1; t <= 8; t++) out.push([from[0] + (to[0] - from[0]) * t / 8, from[1] + (to[1] - from[1]) * t / 8]); return out; };
     const sailed = route.slice(0, a + 1).concat(curve(route[a], p));
     const ahead = [p].concat(curve(p, route[Math.min(b, route.length - 1)])).concat(route.slice(b + 1));
