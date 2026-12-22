@@ -154,7 +154,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=35"></script>
+<script src="assets/common.js?v=36"></script>
 <script src="assets/railroute.js?v=32"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -437,7 +437,10 @@ $('nowBtn').onclick = () => withBusy(async () => {
     // Same ship, new position: update it instead of adding a new stop.
     const ci0 = VT.currentIndex(cur.stops), now0 = cur.stops[ci0];
     if (now0 && VT.stageOf(cur.stops, ci0) === 'vessel' && VT.miles(now0, s) < 5) {
-      if (s.shipPos) { now0.shipPos = s.shipPos; now0.shipAt = s.shipAt; }
+      if (s.shipPos) {
+        if (now0.shipPos) (now0.shipLog = now0.shipLog || []).push({ pos: now0.shipPos, at: now0.shipAt || null }); // keep the old check-in
+        now0.shipPos = s.shipPos; now0.shipAt = s.shipAt;
+      }
       if (s.from) now0.from = s.from;
       if (s.ship) now0.ship = s.ship;
       now0.date = s.date; $('vesPos').value = '';

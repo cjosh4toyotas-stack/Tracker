@@ -20,7 +20,7 @@
 <main id="app" class="wrap"><div class="msg">Loading your vehicle&hellip;</div></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=35"></script>
+<script src="assets/common.js?v=36"></script>
 <script>
 (async function () {
   const app = document.getElementById('app');
@@ -120,7 +120,7 @@
           <div>
             <b>${esc(i === 0 && (!s.stage || s.stage === 'origin') ? VT.originName(s) : (s.label || s.name))}${i === cur ? '<span class="tag">Latest</span>' : ''}</b>
             <div class="pl">${i > 0 && i !== last && VT.stageOf(stops, i) === 'rail' ? 'Sighted at ' : i > 0 && i !== last && VT.stageOf(stops, i) === 'vessel' ? (s.from ? 'Departed ' + esc(s.from.place) + ' · ' : '') + (i === cur ? 'Sailing to ' : 'Arrived at ') : ''}${esc(s.place || s.name || '')}${VT.stageOf(stops, i) === 'vessel' && s.ship ? ' aboard ' + esc(s.ship) : ''}</div>
-            ${i === cur && VT.stageOf(stops, i) === 'vessel' && s.shipAt ? `<div class="note">Last check-in ${VT.fmtStamp(new Date(s.shipAt))}</div>` : ''}
+            ${VT.stageOf(stops, i) === 'vessel' ? VT.shipChecks(s).map((c) => `<div class="note">Check-in ${VT.fmtPos(c.pos)}${c.at ? ' · ' + VT.fmtStamp(new Date(c.at)) : ''}</div>`).join('') : ''}
             ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
           </div>
           <div class="dt">${s.date ? fmtDate(s.date) : (i > cur ? 'Upcoming' : '')}</div>
