@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=28">
+<link rel="stylesheet" href="assets/style.css?v=29">
 <style>
 .grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -153,8 +153,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=28"></script>
-<script src="assets/railroute.js?v=28"></script>
+<script src="assets/common.js?v=29"></script>
+<script src="assets/railroute.js?v=29"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
@@ -382,6 +382,13 @@ async function routeHub() {
   try {
     const r = await RailRoute.route(from, h, '', (m) => status('msg', `Mapping the planned route to ${h.place}… ${m.replace(/^[^…]*…\s*/, '')}`));
     h.path = r.path; h.miles = r.miles;
+    // Finish the route on the yard's own loop tracks instead of a straight line to the pin.
+    const pre = VT.PRESETS.find((x) => x.yard && VT.miles(x, h) < 3);
+    if (pre) {
+      const near = (q) => Math.hypot(q[0] - pre.yard[0][0], q[1] - pre.yard[0][1]);
+      let k = h.path.length - 1; h.path.forEach((q, i) => { if (near(q) < near(h.path[k])) k = i; });
+      h.path = h.path.slice(0, k).concat(pre.yard); h.lat = pre.lat; h.lng = pre.lng;
+    }
     status('msg', `Planned route to ${h.place}: ${r.miles.toLocaleString()} rail miles.`, 'ok');
   } catch (e) { status('msg', `Couldn't map the planned route to ${h.place}.`, 'err'); }
 }
