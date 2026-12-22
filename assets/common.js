@@ -131,18 +131,26 @@ window.VT = (function () {
     return densify(pts.map(([la, ln]) => [la, W(ln)]));
   }
   const lineMiles = (pts) => { let m = 0; for (let i = 1; i < pts.length; i++) m += miles({ lat: pts[i - 1][0], lng: pts[i - 1][1] }, { lat: pts[i][0], lng: pts[i][1] }); return m; };
-  // Splits a sea route at the ship's position: [sailed, ahead].
+  // Splits a sea route at the ship's position: [sailed, ahead]. The line bends smoothly through the ship
+  // (no jog back to the lane), easing off the lane well before the ship and back onto it well after.
   function splitAt(route, pos) {
     const p = [pos[0], W(pos[1])];
-    let k = 0, best = Infinity;
-    route.forEach((q, i) => { const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (d < best) { best = d; k = i; } });
-    // keep the ship between k-1 and k+1 on the side it's actually on
-    if (k > 0 && k < route.length - 1) {
-      const dNext = (route[k + 1][0] - p[0]) ** 2 + (route[k + 1][1] - p[1]) ** 2, dPrev = (route[k - 1][0] - p[0]) ** 2 + (route[k - 1][1] - p[1]) ** 2;
-      if (dPrev < dNext) k -= 1;
-    }
-    return [route.slice(0, k + 1).concat([p]), [p].concat(route.slice(k + 1))];
+    const d2 = (q) => (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2;
+    let k = 0; route.forEach((q, i) => { if (d2(q) < d2(route[k])) k = i; });
+    const off = Math.sqrt(d2(route[k]));
+    const win = Math.min(15, Math.max(1.5, off * 3));
+    const seg = (i, j) => Math.hypot(route[i][0] - route[j][0], route[i][1] - route[j][1]);
+    let a = k, b = k, acc = 0;
+    while (a > 0 && acc < win) { acc += seg(a, a - 1); a--; }
+    acc = 0;
+    while (b < route.length - 1 && acc < win) { acc += seg(b, b + 1); b++; }
+    if (a === k && k > 0 && off < 0.05) a = k - 1;
+    const curve = (from, to) => { const out = []; for (let t = 1; t <= 8; t++) out.push([from[0] + (to[0] - from[0]) * t / 8, from[1] + (to[1] - from[1]) * t / 8]); return out; };
+    const sailed = route.slice(0, a + 1).concat(curve(route[a], p));
+    const ahead = [p].concat(curve(p, route[Math.min(b, route.length - 1)])).concat(route.slice(b + 1));
+    return [sailed, ahead];
   }
+
 
   // Index of the stop the vehicle is at now (last stop marked done/current).
   function currentIndex(stops) {
