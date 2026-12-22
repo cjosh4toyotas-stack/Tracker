@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=31">
+<link rel="stylesheet" href="assets/style.css?v=32">
 </head>
 <body>
 <header class="top">
@@ -20,7 +20,7 @@
 <main id="app" class="wrap"><div class="msg">Loading your vehicle&hellip;</div></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=31"></script>
+<script src="assets/common.js?v=32"></script>
 <script>
 (async function () {
   const app = document.getElementById('app');
@@ -115,6 +115,7 @@
           <div>
             <b>${esc(i === 0 && (!s.stage || s.stage === 'origin') ? VT.originName(s) : (s.label || s.name))}${i === cur ? '<span class="tag">Latest</span>' : ''}</b>
             <div class="pl">${i > 0 && i !== last && VT.stageOf(stops, i) === 'rail' ? 'Sighted at ' : i > 0 && i !== last && VT.stageOf(stops, i) === 'vessel' ? (s.from ? 'Departed ' + esc(s.from.place) + ' · ' : '') + (i === cur ? 'Sailing to ' : 'Arrived at ') : ''}${esc(s.place || s.name || '')}${VT.stageOf(stops, i) === 'vessel' && s.ship ? ' aboard ' + esc(s.ship) : ''}</div>
+            ${i === cur && VT.stageOf(stops, i) === 'vessel' && s.shipAt ? `<div class="note">Last check-in ${VT.fmtStamp(new Date(s.shipAt))}</div>` : ''}
             ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
           </div>
           <div class="dt">${s.date ? fmtDate(s.date) : (i > cur ? 'Upcoming' : '')}</div>

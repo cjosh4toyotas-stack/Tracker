@@ -152,6 +152,28 @@ window.VT = (function () {
   }
 
 
+  // Between check-ins the ship keeps moving along the lane at a typical car-carrier speed (17 knots),
+  // starting from the last position entered and the time it was entered. It stops short of the port.
+  const SHIP_MPH = 17 * 1.15078;
+  function shipEstimate(s, sea, now = Date.now()) {
+    if (!s.shipPos) return null;
+    const [sailed0, ahead0] = splitAt(sea, s.shipPos);
+    const P = (q) => ({ lat: q[0], lng: q[1] });
+    const at = s.shipAt ? Date.parse(s.shipAt) : NaN;
+    let go = isNaN(at) ? 0 : Math.max(0, (now - at) / 3.6e6) * SHIP_MPH;
+    go = Math.min(go, Math.max(0, lineMiles(ahead0) - 15));
+    let acc = 0, k = 1, est = ahead0[0];
+    for (; k < ahead0.length; k++) {
+      const seg = miles(P(ahead0[k - 1]), P(ahead0[k]));
+      if (acc + seg >= go) { const t = seg ? (go - acc) / seg : 0; est = [ahead0[k - 1][0] + (ahead0[k][0] - ahead0[k - 1][0]) * t, ahead0[k - 1][1] + (ahead0[k][1] - ahead0[k - 1][1]) * t]; break; }
+      acc += seg;
+    }
+    if (k >= ahead0.length) { est = ahead0[ahead0.length - 1]; k = ahead0.length - 1; }
+    return { est, check: ahead0[0], at: isNaN(at) ? null : new Date(at), moved: go,
+      sailed: sailed0.concat(ahead0.slice(1, k)).concat([est]), ahead: [est].concat(ahead0.slice(k)) };
+  }
+  function fmtStamp(d) { return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+
   // Index of the stop the vehicle is at now (last stop marked done/current).
   function currentIndex(stops) {
     let idx = -1;
@@ -176,7 +198,7 @@ window.VT = (function () {
         const sea = seaRoute(a, s), d = toPort + lineMiles(sea);
         total += d;
         if (i < cur) traveled += d;
-        else if (i === cur) traveled += toPort + (s.shipPos ? lineMiles(splitAt(sea, s.shipPos)[0]) : 0);
+        else if (i === cur) traveled += toPort + (s.shipPos ? lineMiles(shipEstimate(s, sea).sailed) : 0);
         continue;
       }
       const d = s.miles || miles(prev, s);
@@ -250,7 +272,7 @@ window.VT = (function () {
         if (i < cur) { red(sea); continue; }              // already docked
         if (i > cur) continue;
         let ahead = sea;
-        if (s.shipPos) { const [sailed, rest] = splitAt(sea, s.shipPos); red(sailed); ahead = rest; }
+        if (s.shipPos) { const e = shipEstimate(s, sea); red(e.sailed); ahead = e.ahead; }
         L.polyline(ahead, { color: '#000000', weight: 7, opacity: 0.4 }).addTo(g);
         L.polyline(ahead, { color: '#5fb3ff', weight: 4, opacity: 1, dashArray: '10 8' }).addTo(g);
         continue;
@@ -275,14 +297,18 @@ window.VT = (function () {
       const atSea = state === 'here' && i > 0 && !last && stageOf(stops, i) === 'vessel';
       if (atSea) {
         const from = s.from ? { ...s.from, lng: wrapLng(s.from.lng) } : stops[i - 1];
-        const seg = seaRoute(s.from || rawStops[i - 1], rawStops[i]), mid = s.shipPos ? [s.shipPos[0], wrapLng(s.shipPos[1])] : seg[Math.floor(seg.length / 2)];
+        const seg = seaRoute(s.from || rawStops[i - 1], rawStops[i]), e = shipEstimate(s, seg), mid = e ? e.est : seg[Math.floor(seg.length / 2)];
+        if (e && e.at) { // last check-in: where the ship actually was when the position was entered
+          L.marker(e.check, { icon: L.divIcon({ html: '<div style="width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #1d6fd6;box-shadow:0 0 0 2px rgba(0,0,0,.4)"></div>', className: '', iconSize: [18, 18], iconAnchor: [9, 9] }), zIndexOffset: 900 })
+            .bindTooltip(`Last check-in · ${fmtStamp(e.at)}`, { direction: 'bottom', offset: [0, 8], className: 'vt-tip', permanent: e.moved > 40 }).addTo(g);
+        }
         if (s.from && miles(stops[0], from) > 60) L.marker([from.lat, from.lng], { icon: L.divIcon({ html: `<div class="vt-pin" style="width:22px;height:22px;margin:6px;background:#EB0A1E;border-color:#fff;color:#fff">${svg('check')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }) })
           .bindPopup(`<div class="vt-pop"><b>Departed</b><div>${esc(s.from.place || '')}</div></div>`).addTo(g);
         L.marker(mid, {
           icon: L.divIcon({ html: `<div class="vt-pin vt-here" style="background:#1d6fd6;border-color:#fff">${svg('ship')}<span class="vt-pulse" style="border-color:#5fb3ff"></span></div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }),
           zIndexOffset: 1000
         }).bindTooltip(esc(s.ship || 'On the vessel'), { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip vt-tip-here' })
-          .bindPopup(`<div class="vt-pop"><b>${esc(s.ship || 'On the vessel')}</b><div>Sailing to ${esc(s.place || '')}</div></div>`).addTo(g);
+          .bindPopup(`<div class="vt-pop"><b>${esc(s.ship || 'On the vessel')}</b><div>Sailing to ${esc(s.place || '')}</div>${e && e.at ? `<div class="vt-pop-date">Estimated position. Last check-in ${fmtStamp(e.at)}</div>` : ''}</div>`).addTo(g);
         L.marker([s.lat, s.lng], { icon: L.divIcon({ html: `<div class="vt-pin vt-next" style="width:22px;height:22px;margin:6px;background:#050507;border-color:#5fb3ff;color:#5fb3ff">${svg('ship')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(g);
         return;
       }
@@ -319,5 +345,5 @@ window.VT = (function () {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { API, PRESETS, MODES, STAGES, stageOf, planned, originName, miles, arc, seaRoute, splitAt, lineMiles, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
+  return { API, shipEstimate, fmtStamp, PRESETS, MODES, STAGES, stageOf, planned, originName, miles, arc, seaRoute, splitAt, lineMiles, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
 })();
