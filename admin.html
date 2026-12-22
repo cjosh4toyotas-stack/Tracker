@@ -99,7 +99,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       <div class="card">
         <h3><span class="num">3</span>Where it is now</h3>
         <p class="hint">Enter the latest location from Toyota's system. Train legs follow the rail lines automatically.</p>
-        <label>Stage</label><select id="nowStage"><option value="pre">Pre-production</option><option value="prod">In production</option><option value="postprod">Post-production processing</option><option value="vessel">On the vessel (TMC Japan)</option><option value="rail" selected>On the train</option><option value="yard">Arrival at the Logistics Hub</option><option value="processing">Processing at the Logistics Hub</option><option value="truck">On Truck for Delivery</option></select>
+        <label>Stage</label><select id="nowStage"><option value="pre">Pre-production</option><option value="prod">In production</option><option value="postprod">Post-production processing</option><option value="vessel">On the vessel (TMC Japan)</option><option value="pdx">Arrival at PDX</option><option value="pdxproc">Processing at PDX</option><option value="rail" selected>On the train</option><option value="yard">Arrival at the Logistics Hub</option><option value="processing">Processing at the Logistics Hub</option><option value="truck">On Truck for Delivery</option></select>
         <div id="nowLocWrap"><label id="nowLocLbl">Location</label><div class="ac"><input id="nowIn" placeholder="Whitefish, MT" autocomplete="off"></div></div>
         <div id="vesWrap" style="display:none">
           <label>Ship name</label><input id="vesShip" placeholder="NEW CENTURY 2" autocomplete="off" style="text-transform:uppercase">
@@ -346,6 +346,7 @@ $('nowStage').addEventListener('change', () => {
   $('nowLocLbl').textContent = v === 'vessel' ? 'US port it is sailing to' : 'Location';
   $('nowIn').placeholder = v === 'vessel' ? 'Portland, OR' : 'Whitefish, MT';
   $('vesWrap').style.display = v === 'vessel' ? '' : 'none';
+  if (['pdx', 'pdxproc'].includes(v) && !$('nowIn').value.trim()) $('nowIn').value = 'Toyota Portland (PDX)';
   if (v === 'vessel' && cur) {
     const ci = VT.currentIndex(cur.stops), now = cur.stops[ci];
     if (now && VT.stageOf(cur.stops, ci) === 'vessel') { $('nowIn').value = now.place; if (now.from) $('vesFrom').value = now.from.place; $('vesShip').value = now.ship || ''; }
@@ -416,9 +417,10 @@ $('nowBtn').onclick = () => withBusy(async () => {
   }
   const q = $('nowIn').value.trim(); if (!q) return status('msg', pstage === 'vessel' ? 'Type the US port it is sailing to, like "Portland, OR".' : 'Type the current location, like "Whitefish, MT".', 'err');
   status('msg', `Finding ${q}…`);
-  const p = picked('nowIn') || await lookup(q); if (!p) return status('msg', `Couldn't find "${q}". Try "City, ST".`, 'err');
+  const pdxPort = ['pdx', 'pdxproc'].includes(pstage) && /portland|pdx/i.test(q) ? VT.PRESETS.find((x) => x.name === 'Toyota Portland (PDX)') : null;
+  const p = pdxPort ? { name: pdxPort.name, place: pdxPort.place, lat: pdxPort.lat, lng: pdxPort.lng } : picked('nowIn') || await lookup(q); if (!p) return status('msg', `Couldn't find "${q}". Try "City, ST".`, 'err');
   const stage = $('nowStage').value, stg = VT.STAGES.find((x) => x.key === stage);
-  const s = { label: stg.label, stage, ...p, mode: stage === 'truck' ? 'truck' : stage === 'vessel' ? 'ship' : 'rail', rr: $('nowRR').value, date: $('nowDate').value || today(), note: '', status: 'current' };
+  const s = { label: stg.label, stage, ...p, mode: stage === 'truck' ? 'truck' : stage === 'vessel' ? 'ship' : ['pdx', 'pdxproc'].includes(stage) ? 'plant' : 'rail', rr: $('nowRR').value, date: $('nowDate').value || today(), note: '', status: 'current' };
   if (stage === 'vessel') {
     const port = VT.PRESETS.filter((x) => x.group === 'Ports').sort((x, y) => VT.miles(x, s) - VT.miles(y, s))[0];
     if (port && VT.miles(port, s) < 30) Object.assign(s, { name: port.name, place: port.place, lat: port.lat, lng: port.lng });
@@ -444,7 +446,7 @@ $('nowBtn').onclick = () => withBusy(async () => {
   const ci = VT.currentIndex(cur.stops), now = cur.stops[ci];
   if (now && ci > 0 && ci < last && VT.stageOf(cur.stops, ci) !== 'vessel' && VT.miles(now, s) < 5) {
     const same = VT.stageOf(cur.stops, ci) === stage;
-    now.date = s.date; now.stage = stage; now.label = stg.label;
+    now.date = s.date; now.stage = stage; now.label = stg.label; now.mode = s.mode;
     $('nowIn').value = '';
     status('msg', same ? `Still at ${now.place}. Updated the date.` : `${now.place} is now "${stg.short}".`, 'ok');
     return commit(`Stage ${cur.code}: ${stage}`);

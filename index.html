@@ -46,10 +46,12 @@
   const stops = [];
   (d.stops || []).forEach((s, i, all) => {
     const prev = stops[stops.length - 1];
-    if (prev && i < all.length - 1 && i > 0 && VT.miles(prev, s) < 3) {
+    if (prev && i < all.length - 1 && i > 0 && VT.miles(prev, s) < 3 && prev.stage !== 'vessel' && s.stage !== 'vessel') {
       if (s.status === 'current') prev.status = 'current';
       if (s.date) prev.date = s.date;
       if (s.label) prev.label = s.label;
+      if (s.stage) prev.stage = s.stage;
+      if (s.mode) prev.mode = s.mode;
       return;
     }
     stops.push({ ...s });
@@ -66,12 +68,15 @@
   const overseas = stops.length && (stops[0].lng > 100 || /japan/i.test(stops[0].place || ''));
   const AHEAD = [
     ...(overseas ? [{ stage: 'vessel', label: 'On the vessel', icon: 'ship' }] : []),
+    ...(overseas && (d.stops || []).every((s) => s.stage !== 'vessel' || /portland/i.test(s.place || '')) ? [
+      { stage: 'pdx', label: 'Arrival at PDX', icon: 'ship' },
+      { stage: 'pdxproc', label: 'Processing at PDX', icon: 'plant' }] : []),
     { stage: 'rail', label: 'On the train', icon: 'rail' },
     { stage: 'yard', label: 'Arrival at the Logistics Hub', icon: 'rail' },
     { stage: 'processing', label: 'Processing at the Logistics Hub', icon: 'plant' },
     { stage: 'truck', label: 'On Truck for Delivery', icon: 'truck' }
   ];
-  const order = ['pre', 'prod', 'postprod', 'origin', 'vessel', 'rail', 'yard', 'processing', 'truck', 'arrived'];
+  const order = ['pre', 'prod', 'postprod', 'origin', 'vessel', 'pdx', 'pdxproc', 'rail', 'yard', 'processing', 'truck', 'arrived'];
   const reached = Math.max(0, ...stops.slice(0, cur + 1).map((s, i) => order.indexOf(VT.stageOf(stops, i))));
   const ghosts = (stops.length > 1 && !arrived) ? AHEAD.filter((g) => order.indexOf(g.stage) > reached).map((g) => `
         <div class="step ghost">
