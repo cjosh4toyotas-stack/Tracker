@@ -264,6 +264,11 @@ function attachSuggest(id, btnId) {
     else if (e.key === 'Enter') { e.preventDefault(); if (open && sel >= 0) choose(sel); else { close(); $(btnId).click(); } }
   });
   inp.addEventListener('blur', () => setTimeout(close, 150));
+  // Rail destination: show the Logistics Hubs as soon as the box is clicked, no typing needed.
+  if (id === 'hubIn') inp.addEventListener('focus', () => {
+    if (inp.value.trim() && pickedMap[id]) return;
+    items = VT.PRESETS.filter((p) => p.group === 'Hubs').map((p) => ({ ...p, label: p.name })); sel = -1; draw();
+  });
 }
 
 // ---------- data model ----------
@@ -498,6 +503,11 @@ function render() {
   const st = cur.stops, o = hasOrigin() ? st[0] : null;
   $('hubSet').innerHTML = cur.hub ? `<div class="set"><div><b>${esc(cur.hub.name)}</b><small>${esc(cur.hub.place)}${cur.hub.miles ? ' · ' + cur.hub.miles.toLocaleString() + ' rail mi planned' : ''}</small></div><button class="btn sm" id="chgHub">Change</button></div>` : '';
   $('hubForm').style.display = cur.hub ? 'none' : '';
+  if (!cur.hub && !$('hubIn').value.trim()) { // Fill in the hub used on the most recent vehicle.
+    const lastHub = Object.values(all).filter((v) => v.hub && v.hub.name).sort((a, b) => (b.updated || '').localeCompare(a.updated || ''))[0];
+    const hp = lastHub && VT.PRESETS.find((p) => p.group === 'Hubs' && VT.miles(p, lastHub.hub) < 5) || VT.PRESETS.find((p) => p.group === 'Hubs');
+    if (hp) { $('hubIn').value = hp.place; pickedMap.hubIn = { ...hp }; }
+  }
   if (cur.hub) $('chgHub').onclick = () => { $('hubForm').style.display = ''; $('hubIn').focus(); };
   $('originSet').innerHTML = o ? `<div class="set"><div><b>${esc(o.place)}</b><small>${esc(o.name !== o.place.split(',')[0] ? o.name : 'Origin')}</small></div><button class="btn sm" id="chgOrigin">Change</button></div>` : '';
   $('originForm').style.display = o ? 'none' : '';
