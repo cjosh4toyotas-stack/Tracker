@@ -100,6 +100,8 @@ window.VT = (function () {
     { lat: 34.66, lng: 135.2, pts: [[34.5, 135.15], [34.28, 135.03], [33.9, 134.95], [33.4, 135.1], [33.15, 135.6], [33.2, 136.5], [33.6, 137.8]] } // Kobe, Kii Channel
   ];
   const PAC_NORTH = [[33.8, 145], [35, 160], [36.5, 180], [38, -150]];
+  // Japan to Toyota Portland (PDX): a southerly arc that bows south mid-Pacific, then rises to the Columbia River.
+  const PAC_PDX = [[33.2, 145], [31.5, 155], [30.5, 165], [30.2, 175], [30.6, -175], [31.8, -165], [33.6, -155], [36, -145], [39, -137], [42.3, -130.5], [44.8, -126.5]];
   const PAC_SOUTH = [[31, 150], [25, 180], [17.5, -158], [14, -130], [11, -105], [6.9, -80.2], [7.3, -79.6], [8.4, -79.45], [8.85, -79.5]];
   const CANAL = [[9.0, -79.6], [9.12, -79.72], [9.27, -79.92], [9.4, -79.92], [9.7, -79.85]];
   const WINDWARD = [[13, -77.5], [17.8, -75.0], [20.05, -73.85], [21.0, -74.15], [22.0, -74.55], [22.75, -74.55], [23.4, -74.3], [24.6, -73.5]];
@@ -130,7 +132,7 @@ window.VT = (function () {
     const t = { lat: to.lat, lng: W(to.lng) };
     const exit = JP_EXIT.slice().sort((a, b) => miles(a, from) - miles(b, from)).find((e) => miles(e, from) < 60);
     let pts = [[from.lat, W(from.lng)]].concat(exit && miles(exit, from) > 3 ? [[exit.lat, exit.lng]] : []).concat(exit ? exit.pts : [[from.lat - 0.5, from.lng]]);
-    pts = pts.concat(t.lng > -100 ? PAC_SOUTH.concat(CANAL) : PAC_NORTH).concat(approach(t)).concat([[t.lat, t.lng]]);
+    pts = pts.concat(t.lng > -100 ? PAC_SOUTH.concat(CANAL) : (t.lat > 45 && t.lat < 46.4 && t.lng > -123.5 ? PAC_PDX : PAC_NORTH)).concat(approach(t)).concat([[t.lat, t.lng]]);
     return densify(pts.map(([la, ln]) => [la, W(ln)]));
   }
   const lineMiles = (pts) => { let m = 0; for (let i = 1; i < pts.length; i++) m += miles({ lat: pts[i - 1][0], lng: pts[i - 1][1] }, { lat: pts[i][0], lng: pts[i][1] }); return m; };
