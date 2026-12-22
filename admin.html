@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=32">
+<link rel="stylesheet" href="assets/style.css?v=33">
 <style>
 .grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -154,8 +154,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=36"></script>
-<script src="assets/railroute.js?v=32"></script>
+<script src="assets/common.js?v=37"></script>
+<script src="assets/railroute.js?v=33"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
@@ -425,7 +425,7 @@ $('nowBtn').onclick = () => withBusy(async () => {
   const pdxPort = ['pdx', 'pdxproc'].includes(pstage) && /portland|pdx/i.test(q) ? VT.PRESETS.find((x) => x.name === 'Toyota Portland (PDX)') : null;
   const p = pdxPort ? { name: pdxPort.name, place: pdxPort.place, lat: pdxPort.lat, lng: pdxPort.lng } : picked('nowIn') || await lookup(q); if (!p) return status('msg', `Couldn't find "${q}". Try "City, ST".`, 'err');
   const stage = $('nowStage').value, stg = VT.STAGES.find((x) => x.key === stage);
-  const s = { label: stg.label, stage, ...p, mode: stage === 'truck' ? 'truck' : stage === 'vessel' ? 'ship' : ['pdx', 'pdxproc'].includes(stage) ? 'plant' : 'rail', rr: $('nowRR').value, date: $('nowDate').value || today(), note: '', status: 'current' };
+  const s = { label: stg.label, stage, ...p, mode: stage === 'truck' ? 'truck' : stage === 'vessel' ? 'ship' : ['pdx', 'pdxproc'].includes(stage) ? 'port' : 'rail', rr: $('nowRR').value, date: $('nowDate').value || today(), note: '', status: 'current' };
   if (stage === 'vessel') {
     const port = VT.PRESETS.filter((x) => x.group === 'Ports').sort((x, y) => VT.miles(x, s) - VT.miles(y, s))[0];
     if (port && VT.miles(port, s) < 30) Object.assign(s, { name: port.name, place: port.place, lat: port.lat, lng: port.lng });

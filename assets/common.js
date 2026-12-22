@@ -28,7 +28,7 @@ window.VT = (function () {
     { group: 'Hubs', name: 'BNSF Logistics Park Kansas City', place: 'Edgerton, KS', lat: 38.762, lng: -94.997 }
   ];
 
-  const MODES = { rail: 'Rail', truck: 'Truck', ship: 'Ship', plant: 'Plant' };
+  const MODES = { rail: 'Rail', truck: 'Truck', ship: 'Ship', plant: 'Plant', port: 'Port' };
 
   // Shipping stages shown to the client, in order.
   const STAGES = [
@@ -257,6 +257,7 @@ window.VT = (function () {
   // Icons drawn to match Toyota's vehicle-status iconography.
   const ICONS = {
     plant: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 20V10.5h2.5V7a2 2 0 0 1 2-2h3"/><path d="M11 5v-.5"/><path d="M3.5 20h17V11l-6 2.2V11l-6 2.2V10.5H6"/><path d="M10 20v-3.5h2.5V20"/></g>',
+    port: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20V9.5l9-5 9 5V20"/><path d="M6.5 17.5v-3.2l1.6-3h7.8l1.6 3v3.2z"/><path d="M7 19.6v-2.1M17 19.6v-2.1M6.5 14.3h11"/></g>',
     rail: '<path fill-rule="evenodd" d="M2 5.6h14.9l4.6 4.6v5.6H2v-4.6h5.2v2h12V11.6h-6.6V7.8H2z M14.6 7.8v1.8h4.4l-1.8-1.8z"/><rect x="2" y="17.6" width="19.5" height="2"/>',
     truck: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5.5h10.5v9.5H3z"/><path d="M13.5 9h4l3.5 3.8V15h-7.5"/></g><circle cx="6.5" cy="16.5" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="16.5" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6.5" cy="16.5" r=".8"/><circle cx="17.5" cy="16.5" r=".8"/>',
     ship: '<path d="M14.5 4h3v3h2v3.5H6V8h8.5z"/><path d="M4.5 11.5h16V14H4.5z"/><path d="M2 15h20l-2.6 4.5H4.6z"/>',
@@ -328,7 +329,7 @@ window.VT = (function () {
     stops.forEach((s, i) => {
       const last = i === stops.length - 1;
       const state = i < cur ? 'done' : i === cur ? 'here' : 'next';
-      const kind = last ? 'dealer' : state === 'done' ? 'check' : (s.mode || 'rail');
+      const kind = last ? 'dealer' : state === 'done' ? 'check' : (['pdx', 'pdxproc'].includes(stageOf(stops, i)) ? 'port' : s.mode === 'plant' && i > 0 ? 'port' : (s.mode || 'rail'));
       const html = i === 0
         ? `<div class="vt-pin vt-origin" style="width:40px;height:40px;padding:0;background:#EB0A1E;border:2px solid #fff;border-radius:50%;overflow:hidden"><img src="assets/toyota-logo.png" alt="Toyota" width="36" height="36" style="width:36px;height:36px;display:block">${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`
         : `<div class="vt-pin vt-${state}${last ? ' vt-dest' : ''}"${state === 'done' && !last ? ' style="background:#EB0A1E;border-color:#fff;color:#fff;width:28px;height:28px;margin:3px"' : ''}>${svg(kind)}${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`;
