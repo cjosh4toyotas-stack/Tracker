@@ -281,8 +281,8 @@ window.VT = (function () {
         L.marker(mid, {
           icon: L.divIcon({ html: `<div class="vt-pin vt-here" style="background:#1d6fd6;border-color:#fff">${svg('ship')}<span class="vt-pulse" style="border-color:#5fb3ff"></span></div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }),
           zIndexOffset: 1000
-        }).bindTooltip('On the vessel', { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip vt-tip-here' })
-          .bindPopup(`<div class="vt-pop"><b>On the vessel</b><div>Sailing to ${esc(s.place || '')}</div></div>`).addTo(g);
+        }).bindTooltip(esc(s.ship || 'On the vessel'), { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip vt-tip-here' })
+          .bindPopup(`<div class="vt-pop"><b>${esc(s.ship || 'On the vessel')}</b><div>Sailing to ${esc(s.place || '')}</div></div>`).addTo(g);
         L.marker([s.lat, s.lng], { icon: L.divIcon({ html: `<div class="vt-pin vt-next" style="width:22px;height:22px;margin:6px;background:#050507;border-color:#5fb3ff;color:#5fb3ff">${svg('ship')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(g);
         return;
       }

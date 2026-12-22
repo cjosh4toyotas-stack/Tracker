@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=30">
+<link rel="stylesheet" href="assets/style.css?v=31">
 <style>
 .grid{display:grid;grid-template-columns:420px 1fr;gap:18px;padding:18px clamp(12px,3vw,28px)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -102,6 +102,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
         <label>Stage</label><select id="nowStage"><option value="pre">Pre-production</option><option value="prod">In production</option><option value="postprod">Post-production processing</option><option value="vessel">On the vessel (TMC Japan)</option><option value="rail" selected>On the train</option><option value="yard">Arrival at the Logistics Hub</option><option value="processing">Processing at the Logistics Hub</option><option value="truck">On Truck for Delivery</option></select>
         <div id="nowLocWrap"><label id="nowLocLbl">Location</label><div class="ac"><input id="nowIn" placeholder="Whitefish, MT" autocomplete="off"></div></div>
         <div id="vesWrap" style="display:none">
+          <label>Ship name</label><input id="vesShip" placeholder="NEW CENTURY 2" autocomplete="off" style="text-transform:uppercase">
           <label>Departure port in Japan</label><div class="ac"><input id="vesFrom" placeholder="Toyohashi" autocomplete="off"></div>
           <label>Ship position (paste from MarineTraffic, bottom corner of the map)</label><input id="vesPos" placeholder="37.437123, -155.720029" autocomplete="off">
         </div>
@@ -153,8 +154,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=30"></script>
-<script src="assets/railroute.js?v=30"></script>
+<script src="assets/common.js?v=31"></script>
+<script src="assets/railroute.js?v=31"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = VT.esc;
@@ -347,7 +348,7 @@ $('nowStage').addEventListener('change', () => {
   $('vesWrap').style.display = v === 'vessel' ? '' : 'none';
   if (v === 'vessel' && cur) {
     const ci = VT.currentIndex(cur.stops), now = cur.stops[ci];
-    if (now && VT.stageOf(cur.stops, ci) === 'vessel') { $('nowIn').value = now.place; if (now.from) $('vesFrom').value = now.from.place; }
+    if (now && VT.stageOf(cur.stops, ci) === 'vessel') { $('nowIn').value = now.place; if (now.from) $('vesFrom').value = now.from.place; $('vesShip').value = now.ship || ''; }
   }
 });
 // Accepts "37.437123, -155.720029", "(37.437123, -155.720029)" or "37° 26.23 N 155° 43.20 W".
@@ -423,6 +424,7 @@ $('nowBtn').onclick = () => withBusy(async () => {
     if (port && VT.miles(port, s) < 30) Object.assign(s, { name: port.name, place: port.place, lat: port.lat, lng: port.lng });
     const fq = $('vesFrom').value.trim();
     if (fq) { const f = picked('vesFrom') || await lookup(fq); if (f) s.from = { name: f.name, place: f.place, lat: f.lat, lng: f.lng }; }
+    const sn = $('vesShip').value.trim().toUpperCase(); if (sn) s.ship = sn;
     const pq = $('vesPos').value.trim();
     if (pq) { const pos = parsePos(pq); if (!pos) return status('msg', 'Couldn\'t read the ship position. Paste it like 37.437123, -155.720029.', 'err'); s.shipPos = pos; }
     // Same ship, new position: update it instead of adding a new stop.
@@ -430,6 +432,7 @@ $('nowBtn').onclick = () => withBusy(async () => {
     if (now0 && VT.stageOf(cur.stops, ci0) === 'vessel' && VT.miles(now0, s) < 5) {
       if (s.shipPos) now0.shipPos = s.shipPos;
       if (s.from) now0.from = s.from;
+      if (s.ship) now0.ship = s.ship;
       now0.date = s.date; $('vesPos').value = '';
       status('msg', s.shipPos ? 'Ship position updated.' : 'Updated.', 'ok');
       return commit(`Ship position ${cur.code}`);
