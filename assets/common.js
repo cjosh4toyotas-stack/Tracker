@@ -206,7 +206,8 @@ window.VT = (function () {
         else if (i === cur) traveled += toPort + (s.shipPos ? lineMiles(shipEstimate(s, sea).sailed) : 0);
         continue;
       }
-      const d = s.miles || miles(prev, s);
+      // A leg from Japan straight to a North American stop (no vessel step entered) still sails the shipping lane.
+      const d = s.miles || (prev.lng > 100 && s.lng < -30 ? lineMiles(seaRoute(prev, s)) : miles(prev, s));
       total += d;
       if (i <= cur) traveled += d;
     }
@@ -267,7 +268,8 @@ window.VT = (function () {
     }
     for (let i = 1; i < stops.length; i++) {
       if (usePlan && i === stops.length - 1) continue;
-      const pts = stops[i].path && stops[i].path.length > 1 ? stops[i].path : arc(stops[i - 1], stops[i]);
+      const pts = stops[i].path && stops[i].path.length > 1 ? stops[i].path
+        : rawStops[i - 1].lng > 100 && rawStops[i].lng < -30 ? seaRoute(rawStops[i - 1], rawStops[i]) : arc(stops[i - 1], stops[i]);
       if (stageOf(stops, i) === 'vessel') {
         const s = stops[i], prev = stops[i - 1];
         const from = s.from ? { ...s.from, lng: wrapLng(s.from.lng) } : prev;
