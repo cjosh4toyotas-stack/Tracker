@@ -309,10 +309,11 @@ window.VT = (function () {
   const wrapLng = (lng) => (lng > 100 ? lng - 360 : lng);
   // Ship check-ins on the map: a check mark at each position entered, labeled with its coordinates.
   function shipPins(g, s) {
-    shipChecks(s).forEach((c) => {
+    const all = shipChecks(s);
+    all.forEach((c, n) => {
       const pt = [c.pos[0], W(c.pos[1])];
       L.marker(pt, { icon: L.divIcon({ html: `<div class="vt-pin" style="width:22px;height:22px;margin:6px;background:#EB0A1E;border-color:#fff;color:#fff">${svg('check')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }), zIndexOffset: 800 })
-        .bindTooltip(fmtPos(c.pos), { permanent: true, direction: 'bottom', offset: [0, 12], className: 'vt-tip' })
+        .bindTooltip(fmtPos(c.pos), { permanent: n === all.length - 1, direction: 'bottom', offset: [0, 12], className: 'vt-tip' })
         .bindPopup(`<div class="vt-pop"><b>Ship check-in</b><div>${fmtPos(c.pos)}</div>${c.at ? `<div class="vt-pop-date">${fmtStamp(new Date(c.at))}</div>` : ''}</div>`).addTo(g);
     });
   }
