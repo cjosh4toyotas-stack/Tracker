@@ -12,21 +12,16 @@
   :root { --bg:#0b0b0d; --card:#141417; --line:#26262b; --muted:#9a9aa3; --red:#EB0A1E; --text:#f4f4f6; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family:Figtree, Arial, sans-serif; }
-  header { position:sticky; top:0; z-index:1100; background:linear-gradient(180deg,#111114,#0b0b0d); border-bottom:1px solid var(--line); }
-  header::before { content:''; display:block; height:4px; background:var(--red); }
-  header::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:1px; background:linear-gradient(90deg,var(--red) 0,var(--red) 120px,transparent 120px); }
-  .hbar { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:12px 24px; }
-  .brand { display:flex; align-items:center; gap:16px; min-width:0; }
-  .brand img { width:46px; height:46px; border-radius:10px; display:block; flex:none; }
-  .brand .rule { width:1px; height:38px; background:#3a3a42; flex:none; }
-  .brand .t { display:flex; flex-direction:column; line-height:1.1; min-width:0; }
-  .brand .t b { font-weight:800; font-size:20px; letter-spacing:.14em; text-transform:uppercase; white-space:nowrap; }
-  .brand .t b em { font-style:normal; color:var(--red); }
-  .brand .t span { color:var(--muted); font-size:11px; letter-spacing:.22em; text-transform:uppercase; margin-top:5px; white-space:nowrap; }
+  header { position:sticky; top:0; z-index:1100; background:#000; border-bottom:3px solid var(--red); }
+  .hbar { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:0 24px 0 0; height:72px; }
+  .brand { display:flex; align-items:center; height:100%; min-width:0; }
+  .brand img { height:72px; width:auto; display:block; flex:none; }
+  .brand .t { font-weight:800; font-size:31px; letter-spacing:.02em; text-transform:uppercase; color:#fff; white-space:nowrap; margin-left:14px; line-height:1; }
   .who { display:flex; align-items:center; gap:12px; }
-  .who .pc { text-align:right; } .who b { display:block; font-size:16px; } .who a { color:var(--muted); font-size:13px; text-decoration:none; letter-spacing:.04em; }
-  .who .ic { width:36px; height:36px; border-radius:50%; border:1.5px solid #3a3a42; display:flex; align-items:center; justify-content:center; flex:none; }
-  @media (max-width:640px) { .brand .t b { font-size:15px; letter-spacing:.1em; } .brand .t span, .brand .rule, .who .ic { display:none; } .hbar { padding:10px 14px; } }
+  .who .pc { text-align:right; } .who b { display:block; font-size:16px; } .who a { color:#b9b9c2; font-size:13px; text-decoration:none; letter-spacing:.04em; }
+  .who .ic { width:36px; height:36px; border-radius:50%; border:1.5px solid #333; display:flex; align-items:center; justify-content:center; flex:none; }
+  @media (max-width:760px) { .hbar { height:52px; padding-right:12px; } .brand img { height:52px; } .brand .t { font-size:19px; margin-left:8px; } .who .ic { display:none; } .who b { font-size:14px; } }
+  @media (max-width:430px) { .brand .t { font-size:15px; } }
   main { max-width:1100px; margin:0 auto; padding:28px 20px 60px; }
   .eyebrow { color:var(--red); font-weight:800; letter-spacing:.12em; font-size:12px; text-transform:uppercase; }
   h1 { font-size:34px; margin:6px 0 6px; font-weight:800; }
@@ -44,6 +39,8 @@
   .pin img { width:100%; height:100%; display:block; }
   .pin.veh { width:30px; height:30px; }
   .port { width:20px; height:20px; border-radius:50%; background:#1d6fd6; border:1.5px solid #fff; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.5); }
+  .office { width:24px; height:24px; border-radius:6px; background:#000; border:2px solid var(--red); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.6); }
+  .plant.isoffice .yr { color:#fff; }
   .porttog { font:600 12px Figtree, Arial, sans-serif; color:#fff; background:rgba(12,12,16,.82); border:1px solid rgba(255,255,255,.18); border-radius:99px; padding:7px 12px; cursor:pointer; }
   .porttog.on { background:#1d6fd6; border-color:#1d6fd6; }
   .plant.isport .yr { color:#5fb3ff; }
@@ -75,9 +72,8 @@
 <header>
   <div class="hbar">
     <div class="brand">
-      <img src="assets/toyota-logo.png" alt="Toyota">
-      <div class="rule"></div>
-      <div class="t"><b>Toyota <em>Manufacturing</em></b><span>Global production network</span></div>
+      <img src="assets/toyota-band-black.png" alt="Toyota">
+      <div class="t">Manufacturing</div>
     </div>
     <div class="who">
       <div class="pc"><b>Josh Hicks</b><a href="tel:+13196311461">319-631-1461</a></div>
@@ -97,7 +93,7 @@
   </div>
   <div class="chips" id="chips"></div>
   <div id="map"></div>
-  <div class="legend"><span><img src="assets/toyota-logo.png" alt="">Toyota plant</span><span><i style="background:#1d6fd6"></i>U.S. port where imported Toyotas arrive</span></div>
+  <div class="legend"><span><img src="assets/toyota-logo.png" alt="">Toyota plant</span><span><i style="background:#1d6fd6"></i>U.S. port where imported Toyotas arrive</span><span><i style="background:#000;border-color:#EB0A1E;border-radius:5px"></i>Executive office</span></div>
   <div id="list"></div>
   <footer>Plant list, start of production and main products from Toyota Motor Corporation's manufacturing locations (2026). Map pins sit on each plant's site, checked against satellite imagery; plants not yet checked are listed without a pin. Products change with each model year.</footer>
 </main>
@@ -198,6 +194,15 @@ const PORTS = [
   ['Blount Island Marine Terminal', 'Jacksonville, Florida', 30.4029, -81.5376]
 ].map(([name, city, lat, lng]) => ({ name, city, lat, lng }));
 const PORT_SVG = '<svg viewBox="0 0 24 24" width="12" height="12"><g fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20V9.5l9-5 9 5V20"/><path d="M6.5 17.5v-3.2l1.6-3h7.8l1.6 3v3.2z"/><path d="M7 19.6v-2.1M17 19.6v-2.1M6.5 14.3h11"/></g></svg>';
+// Toyota executive offices.
+const OFFICES = [
+  ['North America', 'Toyota Motor North America (TMNA)', 'Plano, Texas, U.S.A.', 33.0842, -96.8412, 'North American headquarters'],
+  ['North America', 'Toyota Canada Inc.', 'Toronto, Ontario, Canada', 43.7821, -79.2423, 'Canadian headquarters'],
+  ['Japan', 'Toyota Motor Corporation, Head Office', 'Toyota City, Aichi, Japan', 35.0586, 137.1560, 'Global headquarters'],
+  ['Japan', 'Toyota Motor Corporation, Tokyo Head Office', 'Bunkyo, Tokyo, Japan', 35.7037, 139.7489, 'Tokyo headquarters'],
+  ['Europe', 'Toyota Motor Europe (TME)', 'Brussels, Belgium', 50.8786, 4.4348, 'European headquarters']
+].map(([region, name, city, lat, lng, role]) => ({ region, name, city, lat, lng, role }));
+const OFFICE_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 21V5l8-3v19M12 21h8V10l-8-3M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M2 21h20"/></svg>';
 const REGIONS = ['North America', 'Japan', 'Latin America', 'Europe', 'Africa', 'Asia'];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 document.getElementById('sTotal').textContent = P.length;
@@ -219,6 +224,8 @@ const markers = P.filter((p) => p.ok).map((p) => {
 
 const portMarkers = PORTS.map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="port">${PORT_SVG}</div>`, className: '', iconSize: [22, 22], iconAnchor: [11, 11] }), zIndexOffset: 500 })
   .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">Imported Toyota and Lexus vehicles arrive here and are processed by Toyota Logistics Services before shipping to dealers.</div></div>`) }));
+const officeMarkers = OFFICES.map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="office">${OFFICE_SVG}</div>`, className: '', iconSize: [28, 28], iconAnchor: [14, 14] }), zIndexOffset: 800 })
+  .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">${esc(p.role)}</div></div>`) }));
 let portsOn = true;
 const portBtn = L.DomUtil.create('button', 'porttog on');
 portBtn.type = 'button'; portBtn.textContent = 'Ports';
@@ -229,17 +236,19 @@ new PortCtl().addTo(map);
 let current = 'North America';
 function show(region) {
   current = region;
-  const list = region === 'All' ? P : region === 'Ports' ? [] : P.filter((p) => p.region === region);
+  const list = region === 'All' ? P : (region === 'Ports' || region === 'Offices') ? [] : P.filter((p) => p.region === region);
   markers.forEach(({ p, m }) => { if (list.includes(p)) m.addTo(map); else m.remove(); });
   const showPorts = region === 'Ports' || (portsOn && (region === 'North America' || region === 'All'));
-  portBtn.style.display = region === 'Ports' ? 'none' : '';
+  portBtn.style.display = (region === 'Ports' || region === 'Offices') ? 'none' : '';
   portMarkers.forEach(({ m }) => { if (showPorts) m.addTo(map); else m.remove(); });
-  const pinned = list.filter((p) => p.ok).concat(region === 'Ports' ? PORTS : []);
+  officeMarkers.forEach(({ p, m }) => { if (region === 'All' || region === 'Offices' || p.region === region) m.addTo(map); else m.remove(); });
+  const pinned = list.filter((p) => p.ok).concat(region === 'Ports' ? PORTS : []).concat(region === 'Offices' ? OFFICES : []);
   if (pinned.length) map.fitBounds(L.latLngBounds(pinned.map((p) => [p.lat, p.lng])).pad(0.15), { maxZoom: region === 'Japan' ? 9 : 6 });
   else map.setView([25, 10], 2);
   document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.r === region));
-  const regions = region === 'All' ? REGIONS : region === 'Ports' ? [] : [region];
-  document.getElementById('list').innerHTML = regions.map((r) => {
+  const regions = region === 'All' ? REGIONS : (region === 'Ports' || region === 'Offices') ? [] : [region];
+  const offs = OFFICES.filter((o) => region === 'All' || region === 'Offices' || o.region === region);
+  document.getElementById('list').innerHTML = (offs.length ? `<h2>Executive offices<span>${offs.length} offices</span></h2><div class="grid">${offs.map((o) => `<div class="plant isoffice" data-office="${OFFICES.indexOf(o)}"><div class="top"><b>${esc(o.name)}</b><span class="yr">Office</span></div><div class="pl">${esc(o.city)}</div><div class="pr">${esc(o.role)}</div></div>`).join('')}</div>` : '') + regions.map((r) => {
     const rows = P.filter((p) => p.region === r);
     const veh = rows.filter((p) => p.veh), parts = rows.filter((p) => !p.veh);
     const card = (p) => `<div class="plant${p.ok ? '' : ' nopin'}" data-i="${P.indexOf(p)}"><div class="top"><b>${esc(p.name)}</b><span class="yr">Since ${esc(p.start)}</span></div><div class="pl">${esc(p.city)}, ${esc(p.country)}</div><div class="pr">${esc(p.products)}</div>${p.ok ? '' : '<div class="np">Not pinned on the map yet</div>'}</div>`;
@@ -249,19 +258,24 @@ function show(region) {
   }).join('') + ((region === 'North America' || region === 'All' || region === 'Ports') ? `<h2>U.S. ports<span>${PORTS.length} ports</span></h2><div class="grid">${PORTS.map((p, i) => `<div class="plant isport" data-port="${i}"><div class="top"><b>${esc(p.name)}</b><span class="yr">Port</span></div><div class="pl">${esc(p.city)}</div><div class="pr">Imported Toyota and Lexus vehicles arrive and are processed here.</div></div>`).join('')}</div>` : '');
   document.querySelectorAll('.plant.isport').forEach((el) => el.onclick = () => {
     const { p, m } = portMarkers[+el.dataset.port];
-    window.scrollTo({ top: document.getElementById('map').offsetTop - 20, behavior: 'smooth' });
+    window.scrollTo({ top: document.getElementById('map').offsetTop - 90, behavior: 'smooth' });
     map.setView([p.lat, p.lng], 14); m.openPopup();
   });
-  document.querySelectorAll('.plant:not(.nopin):not(.isport)').forEach((el) => el.onclick = () => {
+  document.querySelectorAll('.plant.isoffice').forEach((el) => el.onclick = () => {
+    const { p, m } = officeMarkers[+el.dataset.office];
+    window.scrollTo({ top: document.getElementById('map').offsetTop - 90, behavior: 'smooth' });
+    map.setView([p.lat, p.lng], 15); m.openPopup();
+  });
+  document.querySelectorAll('.plant:not(.nopin):not(.isport):not(.isoffice)').forEach((el) => el.onclick = () => {
     const { p, m } = markers.find((x) => x.p === P[+el.dataset.i]);
-    window.scrollTo({ top: document.getElementById('map').offsetTop - 20, behavior: 'smooth' });
+    window.scrollTo({ top: document.getElementById('map').offsetTop - 90, behavior: 'smooth' });
     map.setView([p.lat, p.lng], 14); m.openPopup();
   });
 }
-document.getElementById('chips').innerHTML = REGIONS.concat(['Ports', 'All']).map((r) => `<button class="chip" data-r="${r}">${r === 'All' ? 'Worldwide' : r === 'Ports' ? 'U.S. ports' : r}</button>`).join('');
+document.getElementById('chips').innerHTML = REGIONS.concat(['Ports', 'Offices', 'All']).map((r) => `<button class="chip" data-r="${r}">${r === 'All' ? 'Worldwide' : r === 'Ports' ? 'U.S. ports' : r === 'Offices' ? 'Executive offices' : r}</button>`).join('');
 document.querySelectorAll('.chip').forEach((c) => c.onclick = () => show(c.dataset.r));
 const want = new URLSearchParams(location.search).get('region');
-show(REGIONS.find((r) => r.toLowerCase().replace(/\s+/g, '') === (want || '').toLowerCase().replace(/\s+/g, '')) || (want === 'all' ? 'All' : want === 'ports' ? 'Ports' : 'North America'));
+show(REGIONS.find((r) => r.toLowerCase().replace(/\s+/g, '') === (want || '').toLowerCase().replace(/\s+/g, '')) || (want === 'all' ? 'All' : want === 'ports' ? 'Ports' : want === 'offices' ? 'Offices' : 'North America'));
 </script>
 </body>
 </html>
