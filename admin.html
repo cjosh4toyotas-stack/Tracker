@@ -192,7 +192,9 @@ async function connect(p, quiet) {
 $('pwBtn').onclick = () => { const p = $('pw').value; if (p.length < 8) return status('ghStatus', 'Password needs at least 8 characters.', 'err'); connect(p); };
 
 // ---------- map ----------
-const map = L.map('amap', { worldCopyJump: true }).setView([42, -100], 4);
+const map = L.map('amap', { worldCopyJump: true, maxBounds: [[-85, -540], [85, 540]], maxBoundsViscosity: 1, zoomSnap: 0.25 }).setView([42, -100], 4);
+const vtMinZoom = () => { const z = map.getSize(); return Math.ceil(Math.log2(Math.max(z.x, z.y) / 256) * 4) / 4; };
+map.setMinZoom(vtMinZoom()); map.on('resize', () => map.setMinZoom(vtMinZoom()));
 const layers = VT.baseLayers(); layers.satellite.addTo(map); layers.rail.addTo(map);
 let routeLayer = null;
 function drawMap() {
