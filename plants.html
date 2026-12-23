@@ -12,15 +12,21 @@
   :root { --bg:#0b0b0d; --card:#141417; --line:#26262b; --muted:#9a9aa3; --red:#EB0A1E; --text:#f4f4f6; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family:Figtree, Arial, sans-serif; }
+  @font-face { font-family:'Toyota Type'; src:url(/sales-coach-engine/assets/fonts/ToyotaType-Book.woff2) format('woff2'); font-weight:400; font-display:swap; }
+  @font-face { font-family:'Toyota Type'; src:url(/sales-coach-engine/assets/fonts/ToyotaType-Regular.woff2) format('woff2'); font-weight:500; font-display:swap; }
+  @font-face { font-family:'Toyota Type'; src:url(/sales-coach-engine/assets/fonts/ToyotaType-Semibold.woff2) format('woff2'); font-weight:600; font-display:swap; }
+  @font-face { font-family:'Toyota Type'; src:url(/sales-coach-engine/assets/fonts/ToyotaType-Bold.woff2) format('woff2'); font-weight:700; font-display:swap; }
+  @font-face { font-family:'Toyota Type'; src:url(/sales-coach-engine/assets/fonts/ToyotaType-Black.woff2) format('woff2'); font-weight:900; font-display:swap; }
+  body, button { font-family:'Toyota Type', Figtree, Arial, sans-serif; }
   header { position:sticky; top:0; z-index:1100; background:#000; border-bottom:3px solid var(--red); }
-  .hbar { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:0 24px 0 0; height:72px; }
+  .hbar { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:0 24px; height:76px; }
   .brand { display:flex; align-items:center; height:100%; min-width:0; }
-  .brand img { height:72px; width:auto; display:block; flex:none; }
-  .brand .t { font-weight:800; font-size:31px; letter-spacing:.02em; text-transform:uppercase; color:#fff; white-space:nowrap; margin-left:14px; line-height:1; }
+  .brand img { height:46px; width:auto; display:block; flex:none; }
+  .brand .t { font-weight:700; font-size:25px; letter-spacing:.02em; text-transform:uppercase; color:#fff; white-space:nowrap; margin-left:12px; line-height:1; }
   .who { display:flex; align-items:center; gap:12px; }
   .who .pc { text-align:right; } .who b { display:block; font-size:16px; } .who a { color:#b9b9c2; font-size:13px; text-decoration:none; letter-spacing:.04em; }
   .who .ic { width:36px; height:36px; border-radius:50%; border:1.5px solid #333; display:flex; align-items:center; justify-content:center; flex:none; }
-  @media (max-width:760px) { .hbar { height:52px; padding-right:12px; } .brand img { height:52px; } .brand .t { font-size:19px; margin-left:8px; } .who .ic { display:none; } .who b { font-size:14px; } }
+  @media (max-width:760px) { .hbar { height:58px; padding:0 12px; } .brand img { height:34px; } .brand .t { font-size:18px; margin-left:8px; } .who .ic { display:none; } .who b { font-size:14px; } }
   @media (max-width:430px) { .brand .t { font-size:15px; } }
   main { max-width:1100px; margin:0 auto; padding:28px 20px 60px; }
   .eyebrow { color:var(--red); font-weight:800; letter-spacing:.12em; font-size:12px; text-transform:uppercase; }
