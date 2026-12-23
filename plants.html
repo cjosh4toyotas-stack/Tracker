@@ -184,8 +184,8 @@ document.getElementById('sCountries').textContent = new Set(P.map((p) => p.count
 document.getElementById('sNA').textContent = P.filter((p) => p.region === 'North America').length;
 document.getElementById('sJP').textContent = P.filter((p) => p.region === 'Japan').length;
 
-const map = L.map('map', { worldCopyJump: true, zoomControl: true, maxBounds: [[-85, -540], [85, 540]], maxBoundsViscosity: 1 }).setView([30, 10], 2);
-const vtMinZoom = () => Math.max(2, Math.ceil(Math.log2(map.getSize().y / 256)));
+const map = L.map('map', { worldCopyJump: true, zoomControl: true, maxBounds: [[-85, -540], [85, 540]], maxBoundsViscosity: 1, zoomSnap: 0.25 }).setView([30, 10], 2);
+const vtMinZoom = () => { const z = map.getSize(); return Math.ceil(Math.log2(Math.max(z.x, z.y) / 256) * 4) / 4; };
 map.setMinZoom(vtMinZoom()); map.on('resize', () => map.setMinZoom(vtMinZoom()));
 
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Imagery &copy; Esri' }).addTo(map);
