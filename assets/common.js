@@ -219,7 +219,7 @@ window.VT = (function () {
     const sailed0 = pre, ahead0 = lane;
     const P = (q) => ({ lat: q[0], lng: q[1] });
     const at = s.shipAt ? Date.parse(s.shipAt) : NaN;
-    let go = isNaN(at) ? 0 : Math.max(0, (now - at) / 3.6e6) * SHIP_MPH;
+    let go = 0; // the ship stays exactly at the last position entered; it only moves when a new one is entered
     go = Math.min(go, Math.max(0, lineMiles(ahead0) - 15));
     let acc = 0, k = 1, est = ahead0[0];
     for (; k < ahead0.length; k++) {
@@ -387,7 +387,7 @@ window.VT = (function () {
           icon: L.divIcon({ html: `<div class="vt-pin vt-here" style="background:#1d6fd6;border-color:#fff">${svg('ship')}<span class="vt-pulse" style="border-color:#5fb3ff"></span></div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }),
           zIndexOffset: 1000
         }).bindTooltip(esc(s.ship || 'On the vessel'), { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip vt-tip-here' })
-          .bindPopup(`<div class="vt-pop"><b>${esc(s.ship || 'On the vessel')}</b><div>Sailing to ${esc(s.place || '')}</div>${e && e.at ? `<div class="vt-pop-date">Estimated position. Last check-in ${fmtStamp(e.at)}</div>` : ''}</div>`).addTo(g);
+          .bindPopup(`<div class="vt-pop"><b>${esc(s.ship || 'On the vessel')}</b><div>Sailing to ${esc(s.place || '')}</div>${e && e.at ? `<div class="vt-pop-date">Last check-in ${fmtStamp(e.at)}</div>` : ''}</div>`).addTo(g);
         L.marker([s.lat, s.lng], { icon: L.divIcon({ html: `<div class="vt-pin vt-next" style="width:22px;height:22px;margin:6px;background:#050507;border-color:#5fb3ff;color:#5fb3ff">${svg('port')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(g);
         return;
       }
