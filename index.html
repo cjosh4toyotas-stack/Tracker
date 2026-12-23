@@ -128,11 +128,6 @@
         return (i === last ? ghosts : '') + row;
       }).join('')}
     </section>
-    <a href="plants.html" style="display:flex;align-items:center;gap:14px;margin:18px 0 6px;padding:14px 16px;background:#141417;border:1px solid #26262b;border-radius:14px;color:#f4f4f6;text-decoration:none">
-      <img src="assets/toyota-logo.png" alt="" style="width:36px;height:36px;border-radius:50%">
-      <span style="flex:1"><b style="display:block;font-size:15px">Where Toyota builds</b><span style="color:#9a9aa3;font-size:13px">See every Toyota plant around the world and what each one builds</span></span>
-      <span style="color:#EB0A1E;font-size:22px;font-weight:700">&rsaquo;</span>
-    </a>
     <div class="foot">${d.updated ? 'Last updated ' + new Date(d.updated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. ' : ''}Locations come from Toyota's vehicle tracking system. The highlighted route follows the rail lines between those check-in points.</div>
   `;
 
