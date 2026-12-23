@@ -31,7 +31,9 @@
   .pin { width:22px; height:22px; border-radius:50%; overflow:hidden; background:var(--red); border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.5); }
   .pin img { width:100%; height:100%; display:block; }
   .pin.veh { width:30px; height:30px; }
-  .port { width:30px; height:30px; border-radius:50%; background:#1d6fd6; border:2px solid #fff; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.5); }
+  .port { width:20px; height:20px; border-radius:50%; background:#1d6fd6; border:1.5px solid #fff; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.5); }
+  .porttog { font:600 12px Figtree, Arial, sans-serif; color:#fff; background:rgba(12,12,16,.82); border:1px solid rgba(255,255,255,.18); border-radius:99px; padding:7px 12px; cursor:pointer; }
+  .porttog.on { background:#1d6fd6; border-color:#1d6fd6; }
   .plant.isport .yr { color:#5fb3ff; }
   .legend { display:flex; gap:18px; flex-wrap:wrap; color:var(--muted); font-size:13px; margin:10px 2px 0; align-items:center; }
   .legend span { display:inline-flex; align-items:center; gap:8px; }
@@ -174,7 +176,7 @@ const PORTS = [
   ['Port Newark', 'Newark, New Jersey', 40.6929, -74.1287],
   ['Blount Island Marine Terminal', 'Jacksonville, Florida', 30.4029, -81.5376]
 ].map(([name, city, lat, lng]) => ({ name, city, lat, lng }));
-const PORT_SVG = '<svg viewBox="0 0 24 24" width="18" height="18"><g fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20V9.5l9-5 9 5V20"/><path d="M6.5 17.5v-3.2l1.6-3h7.8l1.6 3v3.2z"/><path d="M7 19.6v-2.1M17 19.6v-2.1M6.5 14.3h11"/></g></svg>';
+const PORT_SVG = '<svg viewBox="0 0 24 24" width="12" height="12"><g fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20V9.5l9-5 9 5V20"/><path d="M6.5 17.5v-3.2l1.6-3h7.8l1.6 3v3.2z"/><path d="M7 19.6v-2.1M17 19.6v-2.1M6.5 14.3h11"/></g></svg>';
 const REGIONS = ['North America', 'Japan', 'Latin America', 'Europe', 'Africa', 'Asia'];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 document.getElementById('sTotal').textContent = P.length;
@@ -194,14 +196,22 @@ const markers = P.filter((p) => p.ok).map((p) => {
   return { p, m };
 });
 
-const portMarkers = PORTS.map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="port">${PORT_SVG}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }), zIndexOffset: 500 })
+const portMarkers = PORTS.map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="port">${PORT_SVG}</div>`, className: '', iconSize: [22, 22], iconAnchor: [11, 11] }), zIndexOffset: 500 })
   .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">Imported Toyota and Lexus vehicles arrive here and are processed by Toyota Logistics Services before shipping to dealers.</div></div>`) }));
+let portsOn = true;
+const portBtn = L.DomUtil.create('button', 'porttog on');
+portBtn.type = 'button'; portBtn.textContent = 'Ports';
+L.DomEvent.disableClickPropagation(portBtn);
+portBtn.onclick = () => { portsOn = !portsOn; portBtn.classList.toggle('on', portsOn); portMarkers.forEach(({ m }) => { if (portsOn && (current === 'North America' || current === 'All')) m.addTo(map); else m.remove(); }); };
+const PortCtl = L.Control.extend({ options: { position: 'topright' }, onAdd: () => portBtn });
+new PortCtl().addTo(map);
 let current = 'North America';
 function show(region) {
   current = region;
   const list = region === 'All' ? P : region === 'Ports' ? [] : P.filter((p) => p.region === region);
   markers.forEach(({ p, m }) => { if (list.includes(p)) m.addTo(map); else m.remove(); });
-  const showPorts = region === 'North America' || region === 'All' || region === 'Ports';
+  const showPorts = region === 'Ports' || (portsOn && (region === 'North America' || region === 'All'));
+  portBtn.style.display = region === 'Ports' ? 'none' : '';
   portMarkers.forEach(({ m }) => { if (showPorts) m.addTo(map); else m.remove(); });
   const pinned = list.filter((p) => p.ok).concat(region === 'Ports' ? PORTS : []);
   if (pinned.length) map.fitBounds(L.latLngBounds(pinned.map((p) => [p.lat, p.lng])).pad(0.15), { maxZoom: region === 'Japan' ? 9 : 6 });
