@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="assets/style.css?v=36">
+<link rel="stylesheet" href="assets/style.css?v=37">
 </head>
 <body>
 <header class="top">
@@ -135,7 +135,9 @@
 
   requestAnimationFrame(() => setTimeout(() => (document.getElementById('fill').style.width = p.pct + '%'), 120));
 
-  const map = L.map('map', { zoomControl: true, scrollWheelZoom: false, worldCopyJump: true });
+  const map = L.map('map', { zoomControl: true, scrollWheelZoom: false, worldCopyJump: true, maxBounds: [[-85, -540], [85, 540]], maxBoundsViscosity: 1 });
+  const vtMinZoom = () => Math.max(2, Math.ceil(Math.log2(map.getSize().y / 256)));
+  map.setMinZoom(vtMinZoom()); map.on('resize', () => map.setMinZoom(vtMinZoom()));
   const layers = VT.baseLayers();
   layers.satellite.addTo(map);
   layers.rail.addTo(map);

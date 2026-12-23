@@ -26,7 +26,8 @@
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
   .chip { background:var(--card); border:1px solid var(--line); color:var(--text); border-radius:999px; padding:8px 14px; font:600 13px Figtree, Arial, sans-serif; cursor:pointer; }
   .chip.on { background:var(--red); border-color:var(--red); }
-  #map { height:520px; border-radius:16px; border:1px solid var(--line); background:#0d1b2a; }
+  html { overflow-x:hidden; }
+  #map { height:520px; width:100vw; margin-left:calc(50% - 50vw); border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:#0d1b2a; }
   .pin { width:22px; height:22px; border-radius:50%; overflow:hidden; background:var(--red); border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.5); }
   .pin img { width:100%; height:100%; display:block; }
   .pin.veh { width:30px; height:30px; }
@@ -181,7 +182,10 @@ document.getElementById('sCountries').textContent = new Set(P.map((p) => p.count
 document.getElementById('sNA').textContent = P.filter((p) => p.region === 'North America').length;
 document.getElementById('sJP').textContent = P.filter((p) => p.region === 'Japan').length;
 
-const map = L.map('map', { worldCopyJump: true, zoomControl: true }).setView([30, 10], 2);
+const map = L.map('map', { worldCopyJump: true, zoomControl: true, maxBounds: [[-85, -540], [85, 540]], maxBoundsViscosity: 1 }).setView([30, 10], 2);
+const vtMinZoom = () => Math.max(2, Math.ceil(Math.log2(map.getSize().y / 256)));
+map.setMinZoom(vtMinZoom()); map.on('resize', () => map.setMinZoom(vtMinZoom()));
+
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Imagery &copy; Esri' }).addTo(map);
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }).addTo(map);
 const markers = P.filter((p) => p.ok).map((p) => {
