@@ -228,9 +228,9 @@ const officeMarkers = OFFICES.map((p) => ({ p, m: L.marker([p.lat, p.lng], { ico
   .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">${esc(p.role)}</div></div>`) }));
 let portsOn = true;
 const portBtn = L.DomUtil.create('button', 'porttog on');
-portBtn.type = 'button'; portBtn.textContent = 'Ports';
+portBtn.type = 'button'; portBtn.textContent = 'Hide ports';
 L.DomEvent.disableClickPropagation(portBtn);
-portBtn.onclick = () => { portsOn = !portsOn; portBtn.classList.toggle('on', portsOn); portMarkers.forEach(({ m }) => { if (portsOn && (current === 'North America' || current === 'All')) m.addTo(map); else m.remove(); }); };
+portBtn.onclick = () => { portsOn = !portsOn; portBtn.classList.toggle('on', portsOn); portBtn.textContent = portsOn ? 'Hide ports' : 'Show ports'; portMarkers.forEach(({ m }) => { if (portsOn && (current === 'North America' || current === 'All')) m.addTo(map); else m.remove(); }); };
 const PortCtl = L.Control.extend({ options: { position: 'topright' }, onAdd: () => portBtn });
 new PortCtl().addTo(map);
 let current = 'North America';
