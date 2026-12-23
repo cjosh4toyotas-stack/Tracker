@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where Toyota Builds | Josh Hicks</title>
+<link rel="icon" href="assets/toyota-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root { --bg:#0b0b0d; --card:#141417; --line:#26262b; --muted:#9a9aa3; --red:#EB0A1E; --text:#f4f4f6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:Figtree, Arial, sans-serif; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; border-bottom:1px solid var(--line); }
+  header img { width:48px; height:48px; border-radius:12px; display:block; }
+  .who { text-align:right; } .who b { display:block; font-size:16px; } .who span { color:var(--muted); font-size:13px; }
+  main { max-width:1100px; margin:0 auto; padding:28px 20px 60px; }
+  .eyebrow { color:var(--red); font-weight:800; letter-spacing:.12em; font-size:12px; text-transform:uppercase; }
+  h1 { font-size:34px; margin:6px 0 6px; font-weight:800; }
+  .sub { color:var(--muted); margin:0 0 18px; font-size:15px; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .stat small { color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; }
+  .stat div { font-size:24px; font-weight:800; margin-top:2px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
+  .chip { background:var(--card); border:1px solid var(--line); color:var(--text); border-radius:999px; padding:8px 14px; font:600 13px Figtree, Arial, sans-serif; cursor:pointer; }
+  .chip.on { background:var(--red); border-color:var(--red); }
+  #map { height:520px; border-radius:16px; border:1px solid var(--line); background:#0d1b2a; }
+  .pin { width:16px; height:16px; border-radius:50%; background:var(--red); border:2px solid #fff; box-shadow:0 0 0 3px rgba(235,10,30,.35); }
+  .pin.veh { width:20px; height:20px; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background:#141417; color:var(--text); }
+  .leaflet-popup-content { margin:12px 14px; font:14px Figtree, Arial, sans-serif; }
+  .pop b { font-size:15px; } .pop .pl { color:var(--muted); margin:2px 0 6px; } .pop .pr { font-size:13px; }
+  .leaflet-container a.leaflet-popup-close-button { color:#ccc; }
+  h2 { font-size:20px; margin:30px 0 10px; display:flex; align-items:baseline; gap:10px; }
+  h2 span { color:var(--muted); font-size:14px; font-weight:500; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:10px; }
+  .plant { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; cursor:pointer; }
+  .plant:hover { border-color:#3a3a42; }
+  .plant .top { display:flex; justify-content:space-between; gap:10px; }
+  .plant b { font-size:15px; line-height:1.25; }
+  .plant .yr { color:var(--muted); font-size:12px; white-space:nowrap; padding-top:2px; }
+  .plant .pl { color:var(--muted); font-size:13px; margin:3px 0 8px; }
+  .plant .pr { font-size:13px; line-height:1.45; }
+  .tag { display:inline-block; background:rgba(235,10,30,.15); color:#ff5a68; border-radius:6px; font-size:11px; font-weight:700; padding:2px 7px; margin-left:6px; vertical-align:2px; }
+  footer { color:var(--muted); font-size:12px; margin-top:34px; line-height:1.6; }
+  @media (max-width:700px) { .stats { grid-template-columns:repeat(2,1fr); } h1 { font-size:27px; } #map { height:380px; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="assets/toyota-logo.png" alt="Toyota">
+  <div class="who"><b>Josh Hicks</b><span>319-631-1461</span></div>
+</header>
+<main>
+  <div class="eyebrow">Toyota manufacturing</div>
+  <h1>Where Toyota builds</h1>
+  <p class="sub">Every Toyota manufacturing plant around the world, and what each one builds. Tap a plant to find it on the map.</p>
+  <div class="stats">
+    <div class="stat"><small>Plants shown</small><div id="sTotal"></div></div>
+    <div class="stat"><small>Countries</small><div id="sCountries"></div></div>
+    <div class="stat"><small>North America</small><div id="sNA"></div></div>
+    <div class="stat"><small>Japan</small><div id="sJP"></div></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="map"></div>
+  <div id="list"></div>
+  <footer>Plant list, start of production and main products from Toyota Motor Corporation's manufacturing locations (2026). Locations are shown at the plant's city. Products change with each model year.</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// [region, name, city, country, lat, lng, start, products, vehicles?]
+const P = [
+  // North America
+  ['North America', 'Toyota Motor Manufacturing Canada (TMMC)', 'Cambridge and Woodstock, Ontario', 'Canada', 43.42, -80.32, 'Nov. 1988', 'RAV4 (incl. Hybrid), Lexus RX (incl. Hybrid), Lexus NX (incl. Hybrid)', 1],
+  ['North America', 'Toyota Kentucky (TMMK)', 'Georgetown, Kentucky', 'U.S.A.', 38.22, -84.55, 'May 1988', 'Camry Hybrid, RAV4 Hybrid, engines, hydrogen fuel cell kits, powertrain parts', 1],
+  ['North America', 'Toyota Indiana (TMMI)', 'Princeton, Indiana', 'U.S.A.', 38.32, -87.57, 'Feb. 1999', 'Grand Highlander (incl. Hybrid), Highlander (incl. Hybrid), Sienna Hybrid, Lexus TX (incl. Hybrid and Plug-in Hybrid)', 1],
+  ['North America', 'Toyota Texas (TMMTX)', 'San Antonio, Texas', 'U.S.A.', 29.29, -98.53, 'Nov. 2006', 'Tundra (incl. i-FORCE MAX Hybrid), Sequoia', 1],
+  ['North America', 'Toyota Mississippi (TMMMS)', 'Blue Springs, Mississippi', 'U.S.A.', 34.40, -88.85, 'Oct. 2011', 'Corolla', 1],
+  ['North America', 'Mazda Toyota Manufacturing (MTM)', 'Huntsville, Alabama', 'U.S.A.', 34.70, -86.84, 'Sep. 2021', 'Corolla Cross (incl. Hybrid)', 1],
+  ['North America', 'Toyota Baja California (TMMBC)', 'Tijuana, Baja California', 'Mexico', 32.47, -116.88, 'Sep. 2004', 'Tacoma', 1],
+  ['North America', 'Toyota Guanajuato (TMMGT)', 'Apaseo el Grande, Guanajuato', 'Mexico', 20.55, -100.68, 'Dec. 2019', 'Tacoma (incl. Hybrid)', 1],
+  ['North America', 'Toyota Alabama (TMMAL)', 'Huntsville, Alabama', 'U.S.A.', 34.64, -86.73, 'Apr. 2003', 'Engines, differentials'],
+  ['North America', 'Toyota West Virginia (TMMWV)', 'Buffalo, West Virginia', 'U.S.A.', 38.62, -81.98, 'Nov. 1998', 'Engines, transmissions, hybrid transaxles'],
+  ['North America', 'Toyota Missouri (TMMMO)', 'Troy, Missouri', 'U.S.A.', 38.98, -90.98, 'Jan. 1993', 'Aluminum castings, cylinder heads'],
+  ['North America', 'Toyota Tennessee (TMMTN)', 'Jackson, Tennessee', 'U.S.A.', 35.67, -88.86, 'Jan. 1993', 'Aluminum castings: engine blocks, transmission cases and housings'],
+  ['North America', 'Toyota Battery North Carolina (TBMNC)', 'Liberty, North Carolina', 'U.S.A.', 35.85, -79.56, 'Apr. 2025', 'Hybrid and lithium-ion batteries'],
+  ['North America', 'TABC, Inc.', 'Long Beach, California', 'U.S.A.', 33.80, -118.22, 'Nov. 1972', 'Catalytic converters, steering columns, stamped and welded parts'],
+  // Japan
+  ['Japan', 'Motomachi Plant', 'Toyota City, Aichi', 'Japan', 35.075, 137.18, 'Aug. 1959', 'Crown, Mirai, Century, bZ4X, GR Yaris, GR Corolla, Lexus RZ, Lexus LBX', 1],
+  ['Japan', 'Takaoka Plant', 'Toyota City, Aichi', 'Japan', 35.03, 137.13, 'Sep. 1966', 'RAV4, Harrier, bZ4X, C-HR+', 1],
+  ['Japan', 'Tsutsumi Plant', 'Toyota City, Aichi', 'Japan', 35.045, 137.165, 'Dec. 1970', 'Prius, Camry, Corolla, Crown models', 1],
+  ['Japan', 'Tahara Plant', 'Tahara, Aichi', 'Japan', 34.66, 137.29, 'Jan. 1979', '4Runner, Land Cruiser 250, Lexus GX, LS, IS, LM, Century, engines', 1],
+  ['Japan', 'Toyota Motor Kyushu', 'Miyawaka, Fukuoka', 'Japan', 33.72, 130.66, 'Dec. 1992', 'Lexus ES, UX, NX, RX, engines, hybrid parts', 1],
+  ['Japan', 'Toyota Motor East Japan', 'Ohira, Miyagi and Kanegasaki, Iwate', 'Japan', 38.46, 140.88, 'Jul. 2012', 'Yaris, Yaris Cross, Corolla Cross, Aqua, Sienta, Lexus LBX, engines, parts', 1],
+  ['Japan', 'Toyota Auto Body', 'Kariya, Aichi', 'Japan', 34.99, 137.00, 'Aug. 1945', 'Land Cruiser 300, Land Cruiser 70, Lexus LX, Alphard, Hiace, Noah, Voxy, Coaster', 1],
+  ['Japan', 'Toyota Motor Hamura', 'Hamura, Tokyo', 'Japan', 35.76, 139.31, 'Apr. 2026', 'Land Cruiser 250, Dyna', 1],
+  ['Japan', 'Daihatsu Motor', 'Ikeda, Osaka', 'Japan', 34.82, 135.43, 'Mar. 1907', 'Raize, Roomy, Probox, small cars and trucks, engines', 1],
+  ['Japan', 'Honsha Plant', 'Toyota City, Aichi', 'Japan', 35.06, 137.155, 'Nov. 1938', 'Forged parts, hybrid system parts, fuel cell system parts, chassis parts'],
+  ['Japan', 'Kamigo Plant', 'Toyota City, Aichi', 'Japan', 35.075, 137.215, 'Nov. 1965', 'Engines'],
+  ['Japan', 'Miyoshi Plant', 'Miyoshi, Aichi', 'Japan', 35.09, 137.08, 'Jul. 1968', 'Powertrain, forged and engine parts'],
+  ['Japan', 'Myochi Plant', 'Miyoshi, Aichi', 'Japan', 35.10, 137.10, 'Jun. 1973', 'Powertrain parts, resin parts, batteries'],
+  ['Japan', 'Shimoyama Plant', 'Toyota City, Aichi', 'Japan', 35.08, 137.30, 'Mar. 1975', 'Engines, fuel cell tanks'],
+  ['Japan', 'Kinu-ura Plant', 'Hekinan, Aichi', 'Japan', 34.87, 136.98, 'Aug. 1978', 'Powertrain parts'],
+  ['Japan', 'Teiho Plant', 'Toyota City, Aichi', 'Japan', 35.13, 137.15, 'Feb. 1986', 'Production equipment and molds'],
+  ['Japan', 'Toyota Motor Hokkaido', 'Tomakomai, Hokkaido', 'Japan', 42.64, 141.66, 'Oct. 1992', 'Transmissions, powertrain and forged parts'],
+  // Latin America
+  ['Latin America', 'Toyota Argentina (TASA)', 'Zárate, Buenos Aires', 'Argentina', -34.10, -59.04, 'Mar. 1997', 'Hilux, Fortuner (SW4), Hiace', 1],
+  ['Latin America', 'Toyota do Brasil (TDB)', 'Sorocaba, São Paulo', 'Brazil', -23.50, -47.45, 'May 1959', 'Corolla (incl. Hybrid), Corolla Cross (incl. Hybrid), Yaris, engines', 1],
+  ['Latin America', 'Toyota de Venezuela (TDV)', 'Cumaná, Sucre', 'Venezuela', 10.45, -64.17, 'Nov. 1981', 'Corolla, Fortuner, Hilux', 1],
+  // Europe
+  ['Europe', 'Toyota Manufacturing UK (TMUK)', 'Burnaston, Derbyshire and Deeside, Wales', 'United Kingdom', 52.87, -1.57, 'Aug. 1992', 'Corolla Hatchback and Touring Sports (Hybrid), GR Corolla, engines', 1],
+  ['Europe', 'Toyota Manufacturing France (TMMF)', 'Onnaing, Valenciennes', 'France', 50.38, 3.60, 'Jan. 2001', 'Yaris (Hybrid), Yaris Cross', 1],
+  ['Europe', 'Toyota Manufacturing Czech Republic (TMMCZ)', 'Kolín', 'Czech Republic', 50.03, 15.22, 'Feb. 2005', 'Yaris (Hybrid), Aygo X', 1],
+  ['Europe', 'Toyota Manufacturing Turkey (TMMT)', 'Arifiye, Sakarya', 'Turkey', 40.71, 30.35, 'Sep. 1994', 'Corolla Sedan (incl. Hybrid), C-HR (Hybrid and Plug-in Hybrid), plug-in hybrid batteries', 1],
+  ['Europe', 'Toyota Caetano Portugal (TCAP)', 'Ovar', 'Portugal', 40.87, -8.62, 'Aug. 1968', 'Land Cruiser 70', 1],
+  ['Europe', 'Toyota Manufacturing Poland (TMMP)', 'Wałbrzych and Jelcz-Laskowice', 'Poland', 50.80, 16.30, 'Apr. 2002', 'Engines, hybrid transmissions, powertrain parts'],
+  // Africa
+  ['Africa', 'Toyota South Africa Motors (TSAM)', 'Prospecton, Durban', 'South Africa', -29.98, 30.94, 'Jun. 1962', 'Hilux, Fortuner, Corolla Cross (incl. Hybrid), Hiace', 1],
+  ['Africa', 'Associated Vehicle Assemblers (AVA)', 'Mombasa', 'Kenya', -4.04, 39.66, 'Aug. 1977', 'Land Cruiser, Hilux, Hiace, Fortuner (contract assembly)', 1],
+  ['Africa', 'Kenya Vehicle Manufacturers (KVM)', 'Thika', 'Kenya', -1.04, 37.08, 'Apr. 2026', 'Hiace (contract assembly)', 1],
+  ['Africa', 'Arab American Vehicle Co. (AAV)', 'Cairo', 'Egypt', 30.10, 31.33, 'Apr. 2012', 'Fortuner (contract assembly)', 1],
+  ['Africa', 'Toyota Tsusho Manufacturing Ghana', 'Tema', 'Ghana', 5.67, -0.01, 'Jun. 2021', 'Hilux (contract assembly)', 1],
+  // Asia
+  ['Asia', 'GAC Toyota (GTMC)', 'Guangzhou', 'China', 22.80, 113.55, 'May 2006', 'Camry, Highlander, Sienna, Levin, Wildlander, Frontlander, bZ4X, bZ3X, bZ7', 1],
+  ['Asia', 'FAW Toyota (FTMC)', 'Tianjin', 'China', 39.10, 117.40, 'Oct. 2002', 'Corolla, Corolla Cross, Crown Kluger, Granvia, bZ3, bZ5', 1],
+  ['Asia', 'FAW Toyota Chengdu (FTCC)', 'Chengdu', 'China', 30.66, 104.06, 'Dec. 2000', 'Land Cruiser Prado (Hybrid), Avalon, Coaster', 1],
+  ['Asia', 'FAW Toyota Changchun Fengyue (FTCF)', 'Changchun', 'China', 43.88, 125.32, 'Oct. 2003', 'RAV4 (incl. Hybrid)', 1],
+  ['Asia', 'Kuozui Motors', 'Zhongli, Taoyuan', 'Taiwan', 24.96, 121.22, 'Jan. 1986', 'Corolla, Corolla Cross, Yaris Cross, Vios, Town Ace, Noah, Voxy', 1],
+  ['Asia', 'Toyota Kirloskar Motor (TKM)', 'Bidadi, Karnataka', 'India', 12.80, 77.42, 'Dec. 1999', 'Innova Hycross, Innova Crysta, Fortuner, Camry Hybrid, Lexus ES Hybrid, Urban Cruiser Hyryder, Hilux', 1],
+  ['Asia', 'Toyota Indonesia (TMMIN)', 'Karawang, West Java', 'Indonesia', -6.36, 107.30, 'May 1970', 'Innova Zenix, Fortuner, Yaris, Yaris Cross, Avanza, Veloz, bZ4X, engines', 1],
+  ['Asia', 'Astra Daihatsu Motor (ADM)', 'Sunter, Jakarta', 'Indonesia', -6.14, 106.88, 'Dec. 2003', 'Avanza, Rush, Raize, Agya, Calya, Town Ace (contract assembly)', 1],
+  ['Asia', 'Hino Motors Indonesia (HMMI)', 'Purwakarta, West Java', 'Indonesia', -6.55, 107.44, 'Dec. 2009', 'Dyna (contract assembly)', 1],
+  ['Asia', 'Toyota Motor Thailand (TMT)', 'Samrong, Samut Prakan', 'Thailand', 13.64, 100.60, 'Feb. 1964', 'Hilux (incl. Hybrid and electric), Fortuner, Camry, Corolla, Corolla Cross, Yaris, Yaris Ativ, Hilux Champ, Land Cruiser FJ', 1],
+  ['Asia', 'Toyota Auto Works (TAW)', 'Samut Prakan', 'Thailand', 13.60, 100.65, 'Dec. 2012', 'Hiace', 1],
+  ['Asia', 'Assembly Services (ASSB)', 'Bukit Raja, Selangor', 'Malaysia', 3.08, 101.46, 'Feb. 1968', 'Vios, Yaris, Hilux, Fortuner, Corolla Cross, Hiace', 1],
+  ['Asia', 'Toyota Motor Philippines (TMP)', 'Santa Rosa, Laguna', 'Philippines', 14.28, 121.10, 'Feb. 1989', 'Innova, Vios, Tamaraw', 1],
+  ['Asia', 'Toyota Motor Vietnam (TMV)', 'Phuc Yen, Vinh Phuc', 'Vietnam', 21.24, 105.70, 'Aug. 1996', 'Vios, Fortuner, Veloz, Avanza', 1],
+  ['Asia', 'Indus Motor Company (IMC)', 'Port Qasim, Karachi', 'Pakistan', 24.79, 67.35, 'Mar. 1993', 'Corolla, Corolla Cross, Hilux, Fortuner, Yaris, engines', 1],
+  ['Asia', 'Toyota Myanmar (TMY)', 'Thilawa, Yangon', 'Myanmar', 16.66, 96.28, 'Sep. 2022', 'Hilux', 1],
+  ['Asia', 'Toyota Tsusho Manufacturing Cambodia (TTMC)', 'Phnom Penh', 'Cambodia', 11.47, 104.75, 'May 2024', 'Hilux, Fortuner', 1],
+  ['Asia', 'FAW Toyota Engine Tianjin (FTET)', 'Tianjin', 'China', 39.05, 117.30, 'Jul. 1998', 'Engines'],
+  ['Asia', 'FAW Toyota Engine Changchun (FTEC)', 'Changchun', 'China', 43.85, 125.40, 'Dec. 2004', 'Engines'],
+  ['Asia', 'GAC Toyota Engine (GTE)', 'Guangzhou', 'China', 22.76, 113.50, 'Jan. 2005', 'Engines'],
+  ['Asia', 'Tianjin Toyota Forging (TTFC)', 'Tianjin', 'China', 39.15, 117.25, 'Dec. 1998', 'Forged parts'],
+  ['Asia', 'Tianjin Fengjin Auto Parts (TFAP)', 'Tianjin', 'China', 39.12, 117.20, 'May 1998', 'Constant velocity joints, axles'],
+  ['Asia', 'Toyota Motor Changshu Auto Parts (TMCAP)', 'Changshu, Jiangsu', 'China', 31.65, 120.75, 'Jul. 2014', 'Powertrain parts'],
+  ['Asia', 'Sinogy Toyota Automotive Energy System (STAES)', 'Changshu, Jiangsu', 'China', 31.62, 120.80, 'Sep. 2015', 'Hybrid battery packs'],
+  ['Asia', 'Corun Peve Automotive Battery (CPAB)', 'Foshan, Guangdong', 'China', 23.02, 113.12, 'Dec. 2016', 'Hybrid battery modules'],
+  ['Asia', 'Toyota SinoHytec Fuel Cell (FCTS)', 'Beijing', 'China', 39.79, 116.51, 'Aug. 2024', 'Fuel cell stacks and systems'],
+  ['Asia', 'Toyota Kirloskar Auto Parts (TKAP)', 'Bidadi, Karnataka', 'India', 12.79, 77.40, 'Jul. 2002', 'Axles, propeller shafts, transmissions'],
+  ['Asia', 'Siam Toyota Manufacturing (STM)', 'Chonburi', 'Thailand', 13.40, 101.00, 'Jul. 1989', 'Engines'],
+  ['Asia', 'Toyota Aisin Philippines (TAP)', 'Santa Rosa, Laguna', 'Philippines', 14.30, 121.08, 'Sep. 1992', 'Transmissions, front axles, gears']
+].map(([region, name, city, country, lat, lng, start, products, veh]) => ({ region, name, city, country, lat, lng, start, products, veh: !!veh }));
+
+const REGIONS = ['North America', 'Japan', 'Latin America', 'Europe', 'Africa', 'Asia'];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+document.getElementById('sTotal').textContent = P.length;
+document.getElementById('sCountries').textContent = new Set(P.map((p) => p.country)).size;
+document.getElementById('sNA').textContent = P.filter((p) => p.region === 'North America').length;
+document.getElementById('sJP').textContent = P.filter((p) => p.region === 'Japan').length;
+
+const map = L.map('map', { worldCopyJump: true, zoomControl: true }).setView([30, 10], 2);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Imagery &copy; Esri' }).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }).addTo(map);
+const markers = P.map((p) => {
+  const m = L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="pin${p.veh ? ' veh' : ''}"></div>`, className: '', iconSize: p.veh ? [24, 24] : [20, 20], iconAnchor: p.veh ? [12, 12] : [10, 10] }) })
+    .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}, ${esc(p.country)} · since ${esc(p.start)}</div><div class="pr">${esc(p.products)}</div></div>`);
+  return { p, m };
+});
+
+let current = 'North America';
+function show(region) {
+  current = region;
+  const list = region === 'All' ? P : P.filter((p) => p.region === region);
+  markers.forEach(({ p, m }) => { if (list.includes(p)) m.addTo(map); else m.remove(); });
+  map.fitBounds(L.latLngBounds(list.map((p) => [p.lat, p.lng])).pad(0.15), { maxZoom: region === 'Japan' ? 6 : 5 });
+  document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.r === region));
+  const regions = region === 'All' ? REGIONS : [region];
+  document.getElementById('list').innerHTML = regions.map((r) => {
+    const rows = P.filter((p) => p.region === r);
+    const veh = rows.filter((p) => p.veh), parts = rows.filter((p) => !p.veh);
+    const card = (p) => `<div class="plant" data-i="${P.indexOf(p)}"><div class="top"><b>${esc(p.name)}</b><span class="yr">Since ${esc(p.start)}</span></div><div class="pl">${esc(p.city)}, ${esc(p.country)}</div><div class="pr">${esc(p.products)}</div></div>`;
+    return `<h2>${r}<span>${rows.length} plants</span></h2>
+      ${veh.length ? `<h3 style="font-size:14px;color:var(--muted);margin:6px 0 8px;font-weight:700">Vehicle assembly</h3><div class="grid">${veh.map(card).join('')}</div>` : ''}
+      ${parts.length ? `<h3 style="font-size:14px;color:var(--muted);margin:16px 0 8px;font-weight:700">Engines, transmissions, batteries and parts</h3><div class="grid">${parts.map(card).join('')}</div>` : ''}`;
+  }).join('');
+  document.querySelectorAll('.plant').forEach((el) => el.onclick = () => {
+    const { p, m } = markers[+el.dataset.i];
+    window.scrollTo({ top: document.getElementById('map').offsetTop - 20, behavior: 'smooth' });
+    map.setView([p.lat, p.lng], 9); m.openPopup();
+  });
+}
+document.getElementById('chips').innerHTML = REGIONS.concat(['All']).map((r) => `<button class="chip" data-r="${r}">${r === 'All' ? 'Worldwide' : r}</button>`).join('');
+document.querySelectorAll('.chip').forEach((c) => c.onclick = () => show(c.dataset.r));
+const want = new URLSearchParams(location.search).get('region');
+show(REGIONS.find((r) => r.toLowerCase().replace(/\s+/g, '') === (want || '').toLowerCase().replace(/\s+/g, '')) || (want === 'all' ? 'All' : 'North America'));
+</script>
+</body>
+</html>
