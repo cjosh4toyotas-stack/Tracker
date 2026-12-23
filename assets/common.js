@@ -137,38 +137,67 @@ window.VT = (function () {
     return densify(pts.map(([la, ln]) => [la, W(ln)]));
   }
   const lineMiles = (pts) => { let m = 0; for (let i = 1; i < pts.length; i++) m += miles({ lat: pts[i - 1][0], lng: pts[i - 1][1] }, { lat: pts[i][0], lng: pts[i][1] }); return m; };
-  // Splits a sea route at the ship's position: [sailed, ahead]. The line bends smoothly through the ship
-  // (no jog back to the lane), easing off the lane well before the ship and back onto it well after.
+  // Narrow water (port channels, the Canal, island passages, river mouths): lines there must follow the lane exactly.
+  // Everywhere else is open ocean, where the line may curve freely through the ship's real positions.
+  const TIGHT = [[33, 36, 134.5, 141], [6.3, 10.2, -81.5, -78.8], [10.2, 26, -88, -72], [24, 41.5, -82.5, -72.5],
+    [45.5, 46.6, -125, -122.5], [47.8, 48.8, -125.5, -122], [33.4, 34.6, -121.2, -117.9], [11, 30, -98, -80]];
+  const tight = (q) => { const ln = ((q[1] + 540) % 360) - 180; return TIGHT.some(([a, b, c, d]) => q[0] >= a && q[0] <= b && ln >= c && ln <= d); };
+  // Splits a sea route at the ship's position: [sailed, ahead]. Leaves the lane well before the ship and rejoins
+  // it well after, but never across narrow water.
   function splitAt(route, pos) {
     const p = [pos[0], W(pos[1])];
     const d2 = (q) => (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2;
     let k = 0; route.forEach((q, i) => { if (d2(q) < d2(route[k])) k = i; });
     const off = Math.sqrt(d2(route[k]));
-    const win = Math.min(15, Math.max(1.5, off * 3));
+    const win = Math.min(18, Math.max(1.5, off * 4));
     const seg = (i, j) => Math.hypot(route[i][0] - route[j][0], route[i][1] - route[j][1]);
     let a = k, b = k, acc = 0;
-    while (a > 0 && acc < win) { acc += seg(a, a - 1); a--; }
+    while (a > 0 && acc < win && !tight(route[a - 1])) { acc += seg(a, a - 1); a--; }
     acc = 0;
-    while (b < route.length - 1 && acc < win) { acc += seg(b, b + 1); b++; }
+    while (b < route.length - 1 && acc < win && !tight(route[b + 1])) { acc += seg(b, b + 1); b++; }
     if (a === k && k > 0 && off < 0.05) a = k - 1;
-    // Never cut a corner: in the canal, river mouths and straits the shortcut line would cross land,
-    // so pull the join point back until every skipped lane point stays within a hair of the shortcut.
-    const devi = (from, to, i, j) => {
-      let m = 0; const dx = to[0] - from[0], dy = to[1] - from[1], L2 = dx * dx + dy * dy || 1e-9;
-      for (let x = Math.min(i, j); x <= Math.max(i, j); x++) {
-        const q = route[x], t = Math.max(0, Math.min(1, ((q[0] - from[0]) * dx + (q[1] - from[1]) * dy) / L2));
-        m = Math.max(m, Math.hypot(q[0] - from[0] - t * dx, q[1] - from[1] - t * dy));
-      }
-      return m;
-    };
-    const TOL = Math.max(0.03, Math.min(0.6, off * 0.5));
-    while (b > k + 1 && devi(p, route[b], k, b) > TOL) b--;
-    while (a < k - 1 && devi(route[a], p, a, k) > TOL) a++;
-    const curve = (from, to) => { const out = []; for (let t = 1; t <= 8; t++) out.push([from[0] + (to[0] - from[0]) * t / 8, from[1] + (to[1] - from[1]) * t / 8]); return out; };
-    const sailed = route.slice(0, a + 1).concat(curve(route[a], p));
-    const ahead = [p].concat(curve(p, route[Math.min(b, route.length - 1)])).concat(route.slice(b + 1));
-    return [sailed, ahead];
+    return [route.slice(0, a + 1).concat([p]), [p].concat(route.slice(b))];
   }
+  // Smooth open-ocean stretches into one flowing curve (centripetal Catmull-Rom) that still passes through
+  // every check-in and the ship. Narrow-water points stay exactly where they are.
+  function smoothSea(line, keep = []) {
+    const isKeep = (q) => keep.some((k) => Math.abs(k[0] - q[0]) < 1e-7 && Math.abs(k[1] - q[1]) < 1e-7);
+    const out = []; let run = [];
+    const flush = () => {
+      if (run.length < 3) { out.push(...run); run = []; return; }
+      // control points: ends, kept points, and roughly every 6 degrees
+      const ctl = [run[0]]; let acc = 0;
+      for (let i = 1; i < run.length - 1; i++) {
+        acc += Math.hypot(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1]);
+        const h1 = Math.atan2(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1]), h2 = Math.atan2(run[i + 1][0] - run[i][0], run[i + 1][1] - run[i][1]);
+        const turn = Math.abs(((h2 - h1 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+        if (isKeep(run[i]) || acc >= 6 || turn > 0.12) { ctl.push(run[i]); acc = 0; }
+      }
+      ctl.push(run[run.length - 1]);
+      const P = [ctl[0]].concat(ctl, [ctl[ctl.length - 1]]);
+      out.push(ctl[0]);
+      for (let i = 1; i < P.length - 2; i++) {
+        const p0 = P[i - 1], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2];
+        const tj = (a, b) => Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1e-6;
+        const t1 = tj(p0, p1), t2 = t1 + tj(p1, p2), t3 = t2 + tj(p2, p3);
+        const n = Math.max(4, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 0.4));
+        for (let s = 1; s <= n; s++) {
+          const t = t1 + (t2 - t1) * s / n;
+          const L = (a, b, ta, tb) => [0, 1].map((d) => ((tb - t) * a[d] + (t - ta) * b[d]) / ((tb - ta) || 1e-9));
+          const A1 = L(p0, p1, 0, t1), A2 = L(p1, p2, t1, t2), A3 = L(p2, p3, t2, t3);
+          const B1 = L(A1, A2, 0, t2), B2 = L(A2, A3, t1, t3);
+          const q = L(B1, B2, t1, t2);
+          out.push(s === n ? p2 : q);
+        }
+      }
+      run = [];
+    };
+    line.forEach((q) => { if (tight(q)) { flush(); out.push(q); } else run.push(q); });
+    flush();
+    // a run that starts right after tight water needs its first point linked: already pushed in order above
+    return out;
+  }
+
 
 
   // Between check-ins the ship keeps moving along the lane at a typical car-carrier speed (17 knots),
@@ -177,9 +206,17 @@ window.VT = (function () {
   function shipEstimate(s, sea, now = Date.now()) {
     if (!s.shipPos) return null;
     // Earlier check-ins: the sailed line runs through each one, in order, before the latest position.
-    let pre = [], lane = sea;
-    (s.shipLog || []).forEach((c) => { const [a, b] = splitAt(lane, c.pos); pre = pre.concat(a); lane = b; });
-    const [sl, ahead0] = splitAt(lane, s.shipPos), sailed0 = pre.concat(sl);
+    // Check-ins in order. Between two check-ins in open water the ship went straight from one to the next,
+    // so the line does too instead of drifting back to the lane in between.
+    const checks = (s.shipLog || []).map((c) => c.pos).concat([s.shipPos]);
+    let [pre, lane] = splitAt(sea, checks[0]);
+    for (let n = 1; n < checks.length; n++) {
+      const [a, b] = splitAt(lane, checks[n]);
+      const between = a.slice(1, -1);
+      if (between.some(tight)) { pre = pre.concat(a.slice(1)); } else { pre = pre.concat([[checks[n][0], W(checks[n][1])]]); }
+      lane = b;
+    }
+    const sailed0 = pre, ahead0 = lane;
     const P = (q) => ({ lat: q[0], lng: q[1] });
     const at = s.shipAt ? Date.parse(s.shipAt) : NaN;
     let go = isNaN(at) ? 0 : Math.max(0, (now - at) / 3.6e6) * SHIP_MPH;
@@ -280,7 +317,7 @@ window.VT = (function () {
     });
   }
   // Sailed line for a ship that has docked: through every check-in to the port.
-  function e0(s, sea) { const e = s.shipPos ? shipEstimate({ ...s, shipAt: null }, sea) : null; return e ? e.sailed.concat(e.ahead.slice(1)) : sea; }
+  function e0(s, sea) { const e = s.shipPos ? shipEstimate({ ...s, shipAt: null }, sea) : null; return e ? smoothSea(e.sailed.concat(e.ahead.slice(1)), shipChecks(s).map((c) => [c.pos[0], W(c.pos[1])])) : smoothSea(sea); }
   function drawRoute(map, rawStops, opts = {}) {
     const g = L.layerGroup().addTo(map);
     if (!rawStops.length) return g;
@@ -311,7 +348,12 @@ window.VT = (function () {
         if (i < cur) { red(e0(s, sea)); shipPins(g, s); continue; } // already docked
         if (i > cur) continue;
         let ahead = sea;
-        if (s.shipPos) { const e = shipEstimate(s, sea); red(e.sailed); ahead = e.ahead; }
+        if (s.shipPos) {
+          const e = shipEstimate(s, sea), keep = shipChecks(s).map((c) => [c.pos[0], W(c.pos[1])]).concat(e.moved > 30 ? [e.est] : []);
+          const full = smoothSea(e.sailed.concat(e.ahead.slice(1)), keep);
+          let at = 0, bd = Infinity; full.forEach((q, j) => { const d = Math.hypot(q[0] - e.est[0], q[1] - e.est[1]); if (d < bd) { bd = d; at = j; } });
+          red(full.slice(0, at + 1)); ahead = full.slice(at);
+        } else ahead = smoothSea(sea);
         L.polyline(ahead, { color: '#000000', weight: 7, opacity: 0.4 }).addTo(g);
         L.polyline(ahead, { color: '#5fb3ff', weight: 4, opacity: 1, dashArray: '10 8' }).addTo(g);
         continue;
@@ -345,7 +387,7 @@ window.VT = (function () {
           zIndexOffset: 1000
         }).bindTooltip(esc(s.ship || 'On the vessel'), { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip vt-tip-here' })
           .bindPopup(`<div class="vt-pop"><b>${esc(s.ship || 'On the vessel')}</b><div>Sailing to ${esc(s.place || '')}</div>${e && e.at ? `<div class="vt-pop-date">Estimated position. Last check-in ${fmtStamp(e.at)}</div>` : ''}</div>`).addTo(g);
-        L.marker([s.lat, s.lng], { icon: L.divIcon({ html: `<div class="vt-pin vt-next" style="width:22px;height:22px;margin:6px;background:#050507;border-color:#5fb3ff;color:#5fb3ff">${svg('ship')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(g);
+        L.marker([s.lat, s.lng], { icon: L.divIcon({ html: `<div class="vt-pin vt-next" style="width:22px;height:22px;margin:6px;background:#050507;border-color:#5fb3ff;color:#5fb3ff">${svg('port')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(g);
         return;
       }
       const m = L.marker([s.lat, s.lng], {
@@ -381,5 +423,5 @@ window.VT = (function () {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { API, shipEstimate, shipChecks, fmtPos, fmtStamp, PRESETS, MODES, STAGES, stageOf, planned, originName, miles, arc, seaRoute, splitAt, lineMiles, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
+  return { API, smoothSea, tight, shipEstimate, shipChecks, fmtPos, fmtStamp, PRESETS, MODES, STAGES, stageOf, planned, originName, miles, arc, seaRoute, splitAt, lineMiles, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
 })();
