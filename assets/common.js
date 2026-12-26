@@ -375,7 +375,9 @@ window.VT = (function () {
       const kind = last ? 'dealer' : state === 'done' ? 'check' : (['pdx', 'pdxproc'].includes(stageOf(stops, i)) ? 'port' : s.mode === 'plant' && i > 0 ? 'port' : (s.mode || 'rail'));
       const atHub = i > 0 && !last && state !== 'done' && ['yard', 'processing'].includes(stageOf(stops, i));
       const hubIcon = 'logistics-hub';
-      const html = atHub
+      const html = last
+        ? `<div class="vt-pin vt-dest" style="width:34px;height:34px;padding:0;margin:0;background:#fff;border:2px solid #18a058;border-radius:50%;display:flex;align-items:center;justify-content:center"><img src="assets/icons/dealership.svg" alt="McGrath Toyota" width="24" height="24" style="width:24px;height:24px;display:block">${state === 'here' ? '<span class="vt-pulse" style="border-color:#18a058"></span>' : ''}</div>`
+        : atHub
         ? `<div class="vt-pin vt-origin" style="width:34px;height:34px;padding:0;margin:0;background:#fff;border:2px solid #EB0A1E;border-radius:50%;display:flex;align-items:center;justify-content:center"><img src="assets/icons/${hubIcon}.svg" alt="" width="24" height="24" style="width:24px;height:24px;display:block">${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`
         : i === 0
         ? `<div class="vt-pin vt-origin" style="width:40px;height:40px;padding:0;background:#EB0A1E;border:2px solid #fff;border-radius:50%;overflow:hidden"><img src="assets/toyota-logo.png" alt="Toyota" width="36" height="36" style="width:36px;height:36px;display:block">${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`
