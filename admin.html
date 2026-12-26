@@ -424,6 +424,30 @@ $('nowBtn').onclick = () => withBusy(async () => {
     status('msg', `${stg0.label} at ${o.place}.`, 'ok');
     return commit(`Stage ${cur.code}: ${pstage}`);
   }
+  { // Ship already on the water: a new position updates that voyage. Its port only changes if a different port is typed.
+    const ci0 = VT.currentIndex(cur.stops), now0 = cur.stops[ci0];
+    if (pstage === 'vessel' && now0 && ci0 > 0 && VT.stageOf(cur.stops, ci0) === 'vessel') {
+      const q0 = $('nowIn').value.trim();
+      if (q0 && q0 !== now0.place) {
+        const np = picked('nowIn') || await lookup(q0); if (!np) return status('msg', `Couldn't find "${q0}". Try "City, ST".`, 'err');
+        const port = VT.PRESETS.filter((x) => x.group === 'Ports').sort((x, y) => VT.miles(x, np) - VT.miles(y, np))[0];
+        const dst = port && VT.miles(port, np) < 30 ? port : np;
+        Object.assign(now0, { name: dst.name, place: dst.place, lat: dst.lat, lng: dst.lng });
+      }
+      const fq = $('vesFrom').value.trim();
+      if (fq && (!now0.from || fq !== now0.from.place)) { const f = picked('vesFrom') || await lookup(fq); if (f) now0.from = { name: f.name, place: f.place, lat: f.lat, lng: f.lng }; }
+      const sn = $('vesShip').value.trim().toUpperCase(); if (sn) now0.ship = sn;
+      const pq = $('vesPos').value.trim();
+      if (pq) {
+        const pos = parsePos(pq); if (!pos) return status('msg', 'Couldn\'t read the ship position. Paste it like 37.437123, -155.720029.', 'err');
+        if (now0.shipPos) (now0.shipLog = now0.shipLog || []).push({ pos: now0.shipPos, at: now0.shipAt || null });
+        now0.shipPos = pos; now0.shipAt = new Date().toISOString();
+      }
+      now0.date = $('nowDate').value || today(); $('vesPos').value = ''; $('nowIn').value = now0.place;
+      status('msg', pq ? `Ship position updated. Still sailing to ${now0.place}.` : `Updated. Sailing to ${now0.place}.`, 'ok');
+      return commit(`Ship position ${cur.code}`);
+    }
+  }
   const q = $('nowIn').value.trim(); if (!q) return status('msg', pstage === 'vessel' ? 'Type the US port it is sailing to, like "Portland, OR".' : 'Type the current location, like "Whitefish, MT".', 'err');
   status('msg', `Finding ${q}…`);
   const pdxPort = ['pdx', 'pdxproc'].includes(pstage) && /portland|pdx/i.test(q) ? VT.PRESETS.find((x) => x.name === 'Toyota Portland (PDX)') : null;
@@ -530,8 +554,21 @@ function render() {
   refreshMsg();
   drawMap();
 }
+function mergeVoyages(v) {
+  let changed = false;
+  for (let i = 1; i < v.stops.length - 1; i++) {
+    const a = v.stops[i - 1], b = v.stops[i];
+    if (i - 1 > 0 && a.stage === 'vessel' && b.stage === 'vessel' && (!a.ship || !b.ship || a.ship === b.ship)) {
+      const log = (a.shipLog || []).concat(a.shipPos ? [{ pos: a.shipPos, at: a.shipAt || null }] : []).concat(b.shipLog || []);
+      Object.assign(a, { shipLog: log, shipPos: b.shipPos || a.shipPos, shipAt: b.shipAt || a.shipAt, ship: b.ship || a.ship, from: a.from || b.from, date: b.date || a.date, status: b.status });
+      v.stops.splice(i, 1); i--; changed = true;
+    }
+  }
+  return changed;
+}
 function open(k) {
   cur = all[k];
+  if (mergeVoyages(cur)) { saveLocal(); setTimeout(() => commit(`Merge ship check-ins ${cur.code}`), 0); }
   // migrate older trackings: first stop that isn't the destination becomes the origin
   if (cur.stops.length > 1 && !cur.stops[0].origin) cur.stops[0].origin = true;
   const d = cur.stops[cur.stops.length - 1]; d.mode = 'truck';
