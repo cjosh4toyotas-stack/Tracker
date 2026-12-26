@@ -376,7 +376,7 @@ window.VT = (function () {
       const atHub = i > 0 && !last && state !== 'done' && ['yard', 'processing'].includes(stageOf(stops, i));
       const hubIcon = 'logistics-hub';
       const html = last
-        ? `<div class="vt-pin vt-dest" style="width:34px;height:34px;padding:0;margin:0;background:#fff;border:2px solid #18a058;border-radius:50%;display:flex;align-items:center;justify-content:center"><img src="assets/icons/dealership.svg" alt="McGrath Toyota" width="24" height="24" style="width:24px;height:24px;display:block">${state === 'here' ? '<span class="vt-pulse" style="border-color:#18a058"></span>' : ''}</div>`
+        ? `<div class="vt-pin vt-dest" style="width:34px;height:34px;padding:0;margin:0;background:#fff;border:2px solid #18a058;border-radius:50%;display:flex;align-items:center;justify-content:center"><span role="img" aria-label="McGrath Toyota" style="width:24px;height:24px;display:block;background:#18a058;-webkit-mask:url(/sales-coach-engine/assets/icons/dealer-locator.png) center/contain no-repeat;mask:url(/sales-coach-engine/assets/icons/dealer-locator.png) center/contain no-repeat"></span>${state === 'here' ? '<span class="vt-pulse" style="border-color:#18a058"></span>' : ''}</div>`
         : atHub
         ? `<div class="vt-pin vt-origin" style="width:34px;height:34px;padding:0;margin:0;background:#fff;border:2px solid #EB0A1E;border-radius:50%;display:flex;align-items:center;justify-content:center"><img src="assets/icons/${hubIcon}.svg" alt="" width="24" height="24" style="width:24px;height:24px;display:block">${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`
         : i === 0
