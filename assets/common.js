@@ -106,7 +106,19 @@ window.VT = (function () {
   // Panama Canal, Pacific to Caribbean: Balboa, Miraflores and Pedro Miguel locks, Culebra Cut, Gatun Lake, Gatun locks, Limon Bay.
   const CANAL = [[8.89, -79.53], [8.94, -79.565], [9.0, -79.59], [9.02, -79.61], [9.05, -79.64], [9.09, -79.67], [9.12, -79.69], [9.12, -79.74], [9.16, -79.8], [9.21, -79.85], [9.27, -79.92], [9.33, -79.92], [9.4, -79.92], [9.7, -79.85]];
   const WINDWARD = [[13, -77.5], [17.8, -75.0], [20.05, -73.85], [21.0, -74.15], [22.0, -74.55], [22.75, -74.55], [23.4, -74.3], [24.6, -73.5]];
-  function approach(t) {
+  // Panama to the East Coast the other way: Yucatan Channel, Florida Straits, then up the Gulf Stream.
+  const FL_STRAITS = [[12.2, -81.2], [15.5, -82.6], [17.0, -84.0], [19.5, -85.6], [21.6, -85.9], [22.6, -85.0], [23.55, -83.6], [23.95, -82.2], [24.15, -81.0], [24.55, -80.25], [25.3, -79.95], [26.4, -79.8], [27.5, -79.85], [28.6, -80.05]];
+  // A ship whose check-ins put it in the Yucatan Channel or Florida Straits came that way, not through the Windward Passage.
+  const viaStraits = (s) => !!s && (s.shipLog || []).map((c) => c.pos).concat(s.shipPos ? [s.shipPos] : []).some((q) => q && q[0] > 20.5 && q[0] < 29.5 && q[1] > -87.5 && q[1] < -78.6);
+  function approachStraits(t) {
+    if (t.lat < 32.5) return FL_STRAITS.concat([[29.8, -80.7], [30.35, -81.25]]); // Jacksonville / Southeast
+    const up = FL_STRAITS.concat([[30.5, -79.6], [32.5, -78.3], [33.8, -76.8], [35.1, -74.9]]);
+    if (t.lat > 40) return up.concat([[37.0, -74.6], [39.0, -73.9], [40.3, -73.75], [40.48, -73.88], [40.55, -74.03], [40.607, -74.045], [40.625, -74.05], [40.648, -74.075], [40.643, -74.12], [40.66, -74.15]]);
+    if (t.lat > 36.5 && t.lng < -75.5) return up.concat([[36.98, -75.95], [37.0, -76.05], [37.5, -76.12], [38.0, -76.15], [38.6, -76.4], [38.95, -76.38], [39.05, -76.36], [39.18, -76.45]]);
+    return up.concat([[t.lat - 0.3, -73.5]]);
+  }
+  function approach(t, s) {
+    if (t.lng > -82 && t.lng < -60 && viaStraits(s)) return approachStraits(t);
     if (t.lng < -115) { // West Coast
       if (t.lat > 45 && t.lat < 46.4 && t.lng > -123.5) return [[46.25, -124.6], [46.24, -124.05], [46.18, -123.4], [46.1, -122.95], [45.85, -122.8]]; // Columbia River
       if (t.lat > 46.5) return [[48.4, -124.9], [48.3, -123.5]]; // Strait of Juan de Fuca
@@ -128,12 +140,12 @@ window.VT = (function () {
     }
     return out;
   }
-  function seaRoute(from, to) {
+  function seaRoute(from, to, s) {
     if (!(from.lng > 100)) return arc({ lat: from.lat, lng: W(from.lng) }, { lat: to.lat, lng: W(to.lng) });
     const t = { lat: to.lat, lng: W(to.lng) };
     const exit = JP_EXIT.slice().sort((a, b) => miles(a, from) - miles(b, from)).find((e) => miles(e, from) < 60);
     let pts = [[from.lat, W(from.lng)]].concat(exit && miles(exit, from) > 3 ? [[exit.lat, exit.lng]] : []).concat(exit ? exit.pts : [[from.lat - 0.5, from.lng]]);
-    pts = pts.concat(t.lng > -100 ? PAC_SOUTH.concat(CANAL) : (t.lat > 45 && t.lat < 46.4 && t.lng > -123.5 ? PAC_PDX : PAC_NORTH)).concat(approach(t)).concat([[t.lat, t.lng]]);
+    pts = pts.concat(t.lng > -100 ? PAC_SOUTH.concat(CANAL) : (t.lat > 45 && t.lat < 46.4 && t.lng > -123.5 ? PAC_PDX : PAC_NORTH)).concat(approach(t, s || to)).concat([[t.lat, t.lng]]);
     return densify(pts.map(([la, ln]) => [la, W(ln)]));
   }
   const lineMiles = (pts) => { let m = 0; for (let i = 1; i < pts.length; i++) m += miles({ lat: pts[i - 1][0], lng: pts[i - 1][1] }, { lat: pts[i][0], lng: pts[i][1] }); return m; };
@@ -257,7 +269,7 @@ window.VT = (function () {
       const s = stops[i], prev = stops[i - 1];
       if (stageOf(stops, i) === 'vessel') {
         const a = s.from || prev, toPort = (s.from ? miles(prev, s.from) : 0);
-        const sea = seaRoute(a, s), d = toPort + lineMiles(sea);
+        const sea = seaRoute(a, s, s), d = toPort + lineMiles(sea);
         total += d;
         if (i < cur) traveled += d;
         else if (i === cur) traveled += toPort + (s.shipPos ? lineMiles(shipEstimate(s, sea).sailed) : 0);
@@ -345,7 +357,7 @@ window.VT = (function () {
         const from = s.from ? { ...s.from, lng: wrapLng(s.from.lng) } : prev;
         const red = (line) => { L.polyline(line, { color: '#EB0A1E', weight: 9, opacity: 0.25 }).addTo(g); L.polyline(line, { color: '#ff2a3d', weight: 4, opacity: 1 }).addTo(g); };
         if (s.from) red(arc(prev, from));                 // plant to departure port
-        const sea = seaRoute(s.from || rawStops[i - 1], rawStops[i]);
+        const sea = seaRoute(s.from || rawStops[i - 1], rawStops[i], s);
         if (i < cur) { red(e0(s, sea)); shipPins(g, s); continue; } // already docked
         if (i > cur) continue;
         let ahead = sea;
@@ -385,7 +397,7 @@ window.VT = (function () {
       const atSea = state === 'here' && i > 0 && !last && stageOf(stops, i) === 'vessel';
       if (atSea) {
         const from = s.from ? { ...s.from, lng: wrapLng(s.from.lng) } : stops[i - 1];
-        const seg = seaRoute(s.from || rawStops[i - 1], rawStops[i]), e = shipEstimate(s, seg), mid = e ? e.est : seg[Math.floor(seg.length / 2)];
+        const seg = seaRoute(s.from || rawStops[i - 1], rawStops[i], s), e = shipEstimate(s, seg), mid = e ? e.est : seg[Math.floor(seg.length / 2)];
         shipPins(g, s);
         if (s.from && miles(stops[0], from) > 60) L.marker([from.lat, from.lng], { icon: L.divIcon({ html: `<div class="vt-pin" style="width:22px;height:22px;margin:6px;background:#EB0A1E;border-color:#fff;color:#fff">${svg('check')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }) })
           .bindPopup(`<div class="vt-pop"><b>Departed</b><div>${esc(s.from.place || '')}</div></div>`).addTo(g);
