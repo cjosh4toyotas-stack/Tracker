@@ -309,7 +309,9 @@ async function commit(msg) {
   status('pubStatus', 'Publishing…');
   const { code: c, vehicle, color, vin, eta, updated, stops, hub } = cur;
   const pubHub = hub ? { lat: hub.lat, lng: hub.lng, path: hub.path, miles: hub.miles } : undefined; // no hub name or city published
-  const pub = { code: c, vehicle, color, vin, eta, updated, hub: pubHub, stops };
+  const HUB_STAGES = ['yard', 'processing'];
+  const pubStops = stops.map((s) => HUB_STAGES.includes(s.stage) ? { ...s, name: 'Logistics Park', place: 'Logistics Park', q: undefined, query: undefined } : s); // never publish the hub's city
+  const pub = { code: c, vehicle, color, vin, eta, updated, hub: pubHub, stops: pubStops };
   const admin = { ...cur }; delete admin._remote;
   try {
     const r = await wapi('/admin/v/' + c, { method: 'PUT', body: JSON.stringify({ admin, pub, base: cur._remote }) });
