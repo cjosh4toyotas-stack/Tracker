@@ -374,7 +374,7 @@ window.VT = (function () {
       const state = i < cur ? 'done' : i === cur ? 'here' : 'next';
       const kind = last ? 'dealer' : state === 'done' ? 'check' : (['pdx', 'pdxproc'].includes(stageOf(stops, i)) ? 'port' : s.mode === 'plant' && i > 0 ? 'port' : (s.mode || 'rail'));
       const atHub = i > 0 && !last && state !== 'done' && ['yard', 'processing'].includes(stageOf(stops, i));
-      const hubIcon = stageOf(stops, i) === 'processing' ? 's-setting' : 'locate-vehicle';
+      const hubIcon = 'dealer-locator'; // facility with a location pin, from the coaching engine icon set
       const html = atHub
         ? `<div class="vt-pin vt-origin" style="width:34px;height:34px;padding:0;margin:0;background:#fff;border:2px solid #EB0A1E;border-radius:50%;display:flex;align-items:center;justify-content:center"><img src="/sales-coach-engine/assets/icons/${hubIcon}.png" alt="" width="22" height="22" style="width:22px;height:22px;display:block">${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`
         : i === 0
