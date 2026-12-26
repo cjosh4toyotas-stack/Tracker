@@ -46,6 +46,8 @@
   const { esc, fmtDate, progress, currentIndex, svg } = VT;
   // Collapse back-to-back check-ins at the same place into one.
   const stops = [];
+  // Never show the Logistics Hub's name or city to clients.
+  d.stops = (d.stops || []).map((s) => ['yard', 'processing'].includes(s.stage) || s.group === 'Hubs' ? { ...s, name: 'Logistics Park', place: 'Logistics Park' } : s);
   (d.stops || []).forEach((s, i, all) => {
     const prev = stops[stops.length - 1];
     if (prev && i < all.length - 1 && i > 0 && VT.miles(prev, s) < 3 && prev.stage !== 'vessel' && s.stage !== 'vessel') {

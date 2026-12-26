@@ -310,7 +310,7 @@ async function commit(msg) {
   const { code: c, vehicle, color, vin, eta, updated, stops, hub } = cur;
   const pubHub = hub ? { lat: hub.lat, lng: hub.lng, path: hub.path, miles: hub.miles } : undefined; // no hub name or city published
   const HUB_STAGES = ['yard', 'processing'];
-  const pubStops = stops.map((s) => HUB_STAGES.includes(s.stage) ? { ...s, name: 'Logistics Park', place: 'Logistics Park', q: undefined, query: undefined } : s); // never publish the hub's city
+  const pubStops = stops.map((s) => (HUB_STAGES.includes(s.stage) || s.group === 'Hubs') ? { ...s, name: 'Logistics Park', place: 'Logistics Park', q: undefined, query: undefined } : s); // never publish the hub's city
   const pub = { code: c, vehicle, color, vin, eta, updated, hub: pubHub, stops: pubStops };
   const admin = { ...cur }; delete admin._remote;
   try {
