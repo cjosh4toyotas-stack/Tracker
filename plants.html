@@ -212,6 +212,7 @@ const OFFICES = [
 ].map(([region, name, city, lat, lng, role]) => ({ region, name, city, lat, lng, role }));
 const OFFICE_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 21V5l8-3v19M12 21h8V10l-8-3M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M2 21h20"/></svg>';
 // Toyota's U.S. regional sales offices (TMNA) and the two private distributors that serve their own regions.
+const TICON = (name, color, w, h) => `<span style="display:block;width:${w}px;height:${h}px;background:${color};-webkit-mask:url(/sales-coach-engine/assets/icons/${name}.png) center/contain no-repeat;mask:url(/sales-coach-engine/assets/icons/${name}.png) center/contain no-repeat"></span>`;
 const RGN = [
   ['Boston Region', 'Mansfield, Massachusetts', 42.0165, -71.2351, 'Regional office'],
   ['New York Region', 'West Caldwell, New Jersey', 40.8573, -74.2972, 'Regional office'],
@@ -247,9 +248,9 @@ const markers = P.filter((p) => p.ok).map((p) => {
 
 const portMarkers = PORTS.map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="port">${PORT_SVG}</div>`, className: '', iconSize: [22, 22], iconAnchor: [11, 11] }), zIndexOffset: 500 })
   .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">Imported Toyota and Lexus vehicles arrive here and are processed by Toyota Logistics Services before shipping to dealers.</div></div>`) }));
-const rgnMarkers = RGN.filter((p) => p.ok).map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="rgn">${OFFICE_SVG.replace('stroke="#fff"', 'stroke="#EB0A1E"').replace(/width="14" height="14"/, 'width="13" height="13"')}</div>`, className: '', iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 700 })
+const rgnMarkers = RGN.filter((p) => p.ok).map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="rgn">${TICON('m-dealer', '#EB0A1E', 16, 14)}</div>`, className: '', iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 700 })
   .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">${esc(p.role)}</div></div>`) }));
-const officeMarkers = OFFICES.map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="office">${OFFICE_SVG}</div>`, className: '', iconSize: [28, 28], iconAnchor: [14, 14] }), zIndexOffset: 800 })
+const officeMarkers = OFFICES.map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="office">${TICON('m-dealer', '#EB0A1E', 17, 15)}</div>`, className: '', iconSize: [28, 28], iconAnchor: [14, 14] }), zIndexOffset: 800 })
   .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">${esc(p.role)}</div></div>`) }));
 let portsOn = true;
 const portBtn = L.DomUtil.create('button', 'porttog on');
