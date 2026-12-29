@@ -214,16 +214,16 @@ const OFFICE_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" 
 // Toyota's U.S. regional sales offices (TMNA) and the two private distributors that serve their own regions.
 const TICON = (name, color, w, h) => `<span style="display:block;width:${w}px;height:${h}px;background:${color};-webkit-mask:url(/sales-coach-engine/assets/icons/${name}.png) center/contain no-repeat;mask:url(/sales-coach-engine/assets/icons/${name}.png) center/contain no-repeat"></span>`;
 const RGN = [
-  ['Boston Region', 'Mansfield, Massachusetts', 42.0165, -71.2351, 'Regional office'],
-  ['New York Region', 'West Caldwell, New Jersey', 40.8573, -74.2972, 'Regional office'],
-  ['Central Atlantic Toyota', 'Glen Burnie, Maryland', 39.1909, -76.5986, 'Regional office'],
-  ['Cincinnati Region', 'Blue Ash, Ohio', 39.2604, -84.3822, 'Regional office'],
-  ['Chicago Region', 'Aurora, Illinois', 41.7881, -88.3706, 'Regional office'],
-  ['Kansas City Region', 'Kansas City, Missouri', 39.2935, -94.6747, 'Regional office'],
-  ['Denver Region', 'Englewood, Colorado', null, null, 'Regional office'],
-  ['Portland Region', 'Portland, Oregon', 45.5747, -122.5763, 'Regional office'],
-  ['San Francisco Region', 'San Ramon, California', 37.7715, -121.9684, 'Regional office'],
-  ['Los Angeles Region', 'Irvine, California', null, null, 'Regional office'],
+  ['Boston Region (BOS)', 'Mansfield, Massachusetts', 42.0165, -71.2351, 'Regional office'],
+  ['New York Region (NY)', 'West Caldwell, New Jersey', 40.8573, -74.2972, 'Regional office'],
+  ['Central Atlantic Toyota (CAT)', 'Glen Burnie, Maryland', 39.1909, -76.5986, 'Regional office'],
+  ['Cincinnati Region (CIN)', 'Blue Ash, Ohio', 39.2604, -84.3822, 'Regional office'],
+  ['Chicago Region (CHI)', 'Aurora, Illinois', 41.7881, -88.3706, 'Regional office'],
+  ['Kansas City Region (KC)', 'Kansas City, Missouri', 39.2935, -94.6747, 'Regional office'],
+  ['Denver Region (DVR)', 'Englewood, Colorado', null, null, 'Regional office'],
+  ['Portland Region (PTL)', 'Portland, Oregon', 45.5747, -122.5763, 'Regional office'],
+  ['San Francisco Region (SF)', 'San Ramon, California', 37.7715, -121.9684, 'Regional office'],
+  ['Los Angeles Region (LA)', 'Irvine, California', null, null, 'Regional office'],
   ['Southeast Toyota Distributors', 'Deerfield Beach, Florida', 26.3187, -80.1195, 'Private distributor for Florida, Georgia, Alabama and the Carolinas'],
   ['Gulf States Toyota', 'Houston, Texas', 29.7604, -95.6178, 'Private distributor for Texas, Oklahoma, Arkansas, Louisiana and Mississippi']
 ].map(([name, city, lat, lng, role]) => ({ name, city, lat, lng, role, ok: lat != null }));
