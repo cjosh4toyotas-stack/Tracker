@@ -40,7 +40,8 @@ input,select{width:100%;font:16px var(--font);color:#fff;background:#0d0d11;bord
 .x{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px}
 #hist li.chk{padding-left:18px;border-top:0;padding-top:2px;padding-bottom:2px}#hist li.chk small{color:var(--muted)}
 .x:hover{color:#fff}
-#amap{height:calc(100vh - 140px);min-height:420px;border-radius:14px;border:1px solid var(--line)}
+#amap{height:calc(100vh - 36px);min-height:420px;border-radius:14px;border:1px solid var(--line)}
+.grid>div:last-child{position:sticky;top:18px;align-self:start}
 .status{font-size:13.5px;color:var(--muted);margin-top:8px;min-height:18px}
 .status.ok{color:var(--green)}.status.err{color:#ff6b6b}
 .linkbox{display:flex;gap:8px;align-items:center;margin-top:8px}
@@ -52,7 +53,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 .sug div:first-child{border-top:0}
 .sug div small{color:var(--muted);margin-left:6px}
 .sug div:hover,.sug div.on{background:#24242c}
-@media (max-width:900px){.grid{grid-template-columns:1fr}#amap{height:50vh}}
+@media (max-width:900px){.grid{grid-template-columns:1fr}#amap{height:50vh}.grid>div:last-child{position:static}}
 </style>
 </head>
 <body>
