@@ -38,6 +38,7 @@ input,select{width:100%;font:16px var(--font);color:#fff;background:#0d0d11;bord
 .hist li small{color:var(--muted)}
 .hist li.cur b{color:#ff4757}
 .x{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px}
+#hist li.chk{padding-left:18px;border-top:0;padding-top:2px;padding-bottom:2px}#hist li.chk small{color:var(--muted)}
 .x:hover{color:#fff}
 #amap{height:calc(100vh - 140px);min-height:420px;border-radius:14px;border:1px solid var(--line)}
 .status{font-size:13.5px;color:var(--muted);margin-top:8px;min-height:18px}
@@ -507,6 +508,19 @@ $('arrivedBtn').onclick = () => withBusy(async () => {
   await commit(`Arrived ${cur.code}`);
 });
 
+// Remove one ship check-in (a position entered by mistake). Removing the latest one falls back to the one before it.
+async function removeCheck(i, j) {
+  await withBusy(async () => {
+    const s = cur.stops[i]; const list = VT.shipChecks(s);
+    list.splice(j, 1);
+    const last = list.pop();
+    s.shipLog = list;
+    if (!s.shipLog.length) delete s.shipLog;
+    if (last) { s.shipPos = last.pos; s.shipAt = last.at; } else { delete s.shipPos; delete s.shipAt; }
+    status('msg', 'Check-in removed.', 'ok');
+    await commit(`Remove check-in ${cur.code}`);
+  });
+}
 // Remove an update from history
 async function removeStop(i) {
   await withBusy(async () => {
@@ -546,10 +560,14 @@ function render() {
   const ci = VT.currentIndex(st);
   $('hist').innerHTML = st.map((s, i) => {
     const isDest = i === st.length - 1;
-    const tag = i === 0 && s.origin ? 'Origin' : isDest ? (s.status === 'current' ? 'Arrived' : 'Destination') : (s.miles ? `${s.miles.toLocaleString()} rail mi` : 'Rail');
-    return `<li class="${i === ci ? 'cur' : ''}"><div><b>${esc(s.place)}</b> <small>· ${tag}${s.date ? ' · ' + VT.fmtDate(s.date) : ''}${i === ci ? ' · now' : ''}</small></div>${isDest ? '' : `<button class="x" data-i="${i}" title="Remove">&times;</button>`}</li>`;
+    const ship = VT.stageOf(st, i) === 'vessel';
+    const tag = i === 0 && s.origin ? 'Origin' : isDest ? (s.status === 'current' ? 'Arrived' : 'Destination') : ship ? `Ship${s.ship ? ' ' + s.ship : ''}` : (s.miles ? `${s.miles.toLocaleString()} rail mi` : 'Rail');
+    const checks = ship ? VT.shipChecks(s) : [];
+    const sub = checks.map((c, j) => `<li class="chk"><div><small>Check-in ${esc(VT.fmtPos(c.pos))}${c.at ? ' · ' + esc(VT.fmtStamp(new Date(c.at))) : ''}</small></div><button class="x xc" data-i="${i}" data-j="${j}" title="Remove this check-in">&times;</button></li>`).join('');
+    return `<li class="${i === ci ? 'cur' : ''}"><div><b>${esc(s.place)}</b> <small>· ${tag}${s.date ? ' · ' + VT.fmtDate(s.date) : ''}${i === ci ? ' · now' : ''}</small></div>${isDest ? '' : `<button class="x" data-i="${i}" title="Remove">&times;</button>`}</li>${sub}`;
   }).join('');
-  $('hist').querySelectorAll('.x').forEach((b) => b.onclick = () => removeStop(+b.dataset.i));
+  $('hist').querySelectorAll('.xc').forEach((b) => b.onclick = (e) => { e.stopPropagation(); removeCheck(+b.dataset.i, +b.dataset.j); });
+  $('hist').querySelectorAll('.x:not(.xc)').forEach((b) => b.onclick = () => removeStop(+b.dataset.i));
   $('link').textContent = `${location.href.replace(/admin\.html.*$/, '').replace(/[?#].*$/, '')}?v=${cur.code}`;
   refreshMsg();
   drawMap();
