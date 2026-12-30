@@ -21,9 +21,11 @@ window.VT = (function () {
     { group: 'Ports', name: 'Port of Long Beach', place: 'Long Beach, CA', lat: 33.76, lng: -118.21 },
     { group: 'Ports', name: 'Toyota Portland (PDX)', place: 'Portland, OR', lat: 45.61, lng: -122.75 },
     { group: 'Ports', name: 'Port of Portland', place: 'Portland, OR', lat: 45.61, lng: -122.75 },
-    { group: 'Ports', name: 'Port of Jacksonville', place: 'Jacksonville, FL', lat: 30.4, lng: -81.55 },
+    { group: 'Ports', name: 'Port of Benicia', place: 'Benicia, CA', lat: 38.0445, lng: -122.1335 },
+    { group: 'Ports', name: 'National City Marine Terminal', place: 'San Diego, CA', lat: 32.6570, lng: -117.1130 },
+    { group: 'Ports', name: 'Blount Island Marine Terminal', place: 'Jacksonville, FL', lat: 30.4029, lng: -81.5376 },
     { group: 'Ports', name: 'Port of Baltimore', place: 'Baltimore, MD', lat: 39.25, lng: -76.53 },
-    { group: 'Ports', name: 'Port of New York and New Jersey', place: 'Newark, NJ', lat: 40.68, lng: -74.15 },
+    { group: 'Ports', name: 'Port Newark', place: 'Newark, NJ', lat: 40.6929, lng: -74.1287 },
     { group: 'Hubs', name: 'BNSF Logistics Park Chicago', place: 'Elwood, IL', lat: 41.3893, lng: -88.1530, yard: [[41.4018, -88.1547], [41.4004, -88.1536], [41.3977, -88.1531], [41.3941, -88.1530], [41.3893, -88.1530]] },
     { group: 'Hubs', name: 'BNSF Logistics Park Kansas City', place: 'Edgerton, KS', lat: 38.762, lng: -94.997 },
     { group: 'Hubs', name: 'CPKC Bensenville Yard Chicago', place: 'Bensenville, IL', lat: 41.9480, lng: -87.9080, yard: [[41.9560, -87.9360], [41.9520, -87.9200], [41.9480, -87.9080], [41.9420, -87.8860]] },
@@ -47,6 +49,8 @@ window.VT = (function () {
     { key: 'truck', short: 'On the truck', label: 'On Truck for Delivery', note: '' },
     { key: 'arrived', short: 'At McGrath', label: 'Arrived at McGrath Toyota', note: 'Your vehicle is here at McGrath Toyota.' }
   ];
+  // Short port name for stage labels: "Arrival at PDX", "Arrival at Port Newark".
+  function portShort(n) { n = n || ''; return /\(PDX\)|^PDX$/i.test(n) ? 'PDX' : n.replace(/^Port of New York and New Jersey$/, 'Port Newark').replace(/^Port of Jacksonville$/, 'Blount Island Marine Terminal') || 'the port'; }
   // Plant or port name used for the starting point, e.g. "Toyota Canada (TMMC)" or "TMC Japan".
   function originName(s) {
     return ((s && (s.name || s.place)) || 'Origin').replace(/\s*\(Toyota Motor Corporation\)/i, '');
@@ -444,5 +448,5 @@ window.VT = (function () {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  return { API, smoothSea, tight, shipEstimate, shipChecks, fmtPos, fmtStamp, PRESETS, MODES, STAGES, stageOf, planned, originName, miles, arc, seaRoute, splitAt, lineMiles, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
+  return { API, portShort, smoothSea, tight, shipEstimate, shipChecks, fmtPos, fmtStamp, PRESETS, MODES, STAGES, stageOf, planned, originName, miles, arc, seaRoute, splitAt, lineMiles, currentIndex, progress, baseLayers, drawRoute, fit, fmtDate, esc, svg };
 })();

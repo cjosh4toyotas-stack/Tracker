@@ -20,7 +20,7 @@
 <main id="app" class="wrap"><div class="msg">Loading your vehicle&hellip;</div></main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=53"></script>
+<script src="assets/common.js?v=54"></script>
 <script>
 (async function () {
   const app = document.getElementById('app');
@@ -72,9 +72,9 @@
   const overseas = stops.length && (stops[0].lng > 100 || /japan/i.test(stops[0].place || ''));
   const AHEAD = [
     ...(overseas ? [{ stage: 'vessel', label: 'On the vessel', icon: 'ship' }] : []),
-    ...(overseas && (d.stops || []).every((s) => s.stage !== 'vessel' || /portland/i.test(s.place || '')) ? [
-      { stage: 'pdx', label: 'Arrival at PDX', icon: 'port' },
-      { stage: 'pdxproc', label: 'Processing at PDX', icon: 'port' }] : []),
+    ...(overseas ? (() => { const v = (d.stops || []).find((s) => s.stage === 'vessel'), pn = v ? VT.portShort(v.name || v.place) : 'the port'; return [
+      { stage: 'pdx', label: `Arrival at ${pn}`, icon: 'port' },
+      { stage: 'pdxproc', label: `Processing at ${pn}`, icon: 'port' }]; })() : []),
     { stage: 'rail', label: 'On the train', icon: 'rail' },
     { stage: 'yard', label: 'Arrival at the Logistics Hub', icon: 'rail' },
     { stage: 'processing', label: 'Processing at the Logistics Hub', icon: 'plant' },

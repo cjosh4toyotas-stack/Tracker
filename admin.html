@@ -101,7 +101,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       <div class="card">
         <h3><span class="num">3</span>Where it is now</h3>
         <p class="hint">Enter the latest location from Toyota's system. Train legs follow the rail lines automatically.</p>
-        <label>Stage</label><select id="nowStage"><option value="pre">Pre-production</option><option value="prod">In production</option><option value="postprod">Post-production processing</option><option value="vessel">On the vessel (TMC Japan)</option><option value="pdx">Arrival at PDX</option><option value="pdxproc">Processing at PDX</option><option value="rail" selected>On the train</option><option value="yard">Arrival at the Logistics Hub</option><option value="processing">Processing at the Logistics Hub</option><option value="truck">On Truck for Delivery</option></select>
+        <label>Stage</label><select id="nowStage"><option value="pre">Pre-production</option><option value="prod">In production</option><option value="postprod">Post-production processing</option><option value="vessel">On the vessel (TMC Japan)</option><!--PORTS--><option value="rail" selected>On the train</option><option value="yard">Arrival at the Logistics Hub</option><option value="processing">Processing at the Logistics Hub</option><option value="truck">On Truck for Delivery</option></select>
         <div id="nowLocWrap"><label id="nowLocLbl">Location</label><div class="ac"><input id="nowIn" placeholder="Whitefish, MT" autocomplete="off"></div></div>
         <div id="vesWrap" style="display:none">
           <label>Ship name</label><input id="vesShip" placeholder="NEW CENTURY 2" autocomplete="off" style="text-transform:uppercase">
@@ -156,7 +156,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=53"></script>
+<script src="assets/common.js?v=54"></script>
 <script src="assets/railroute.js?v=37"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -351,13 +351,19 @@ $('originBtn').onclick = () => withBusy(async () => {
 });
 
 // Add current location
+// One arrival and one processing step per U.S. port, each named.
+const PORT_LIST = VT.PRESETS.filter((x) => x.group === 'Ports' && x.name !== 'Port of Portland');
+{ const sel = $('nowStage'), ves = [...sel.options].find((o) => o.value === 'vessel'); let after = ves;
+  PORT_LIST.forEach((pt) => ['pdx', 'pdxproc'].forEach((k) => { const o = document.createElement('option'); o.value = `${k}@${pt.name}`; o.textContent = `${k === 'pdx' ? 'Arrival at' : 'Processing at'} ${VT.portShort(pt.name)}`; after.after(o); after = o; })); }
+const stageVal = () => $('nowStage').value.split('@')[0];
+const stagePort = () => { const n = $('nowStage').value.split('@')[1]; return n ? PORT_LIST.find((x) => x.name === n) : null; };
 $('nowStage').addEventListener('change', () => {
-  const v = $('nowStage').value;
+  const v = stageVal();
   $('nowLocWrap').style.display = ['pre', 'prod', 'postprod'].includes(v) ? 'none' : '';
   $('nowLocLbl').textContent = v === 'vessel' ? 'US port it is sailing to' : 'Location';
   $('nowIn').placeholder = v === 'vessel' ? 'Portland, OR' : 'Whitefish, MT';
   $('vesWrap').style.display = v === 'vessel' ? '' : 'none';
-  if (['pdx', 'pdxproc'].includes(v) && !$('nowIn').value.trim()) $('nowIn').value = 'Toyota Portland (PDX)';
+  if (stagePort()) $('nowIn').value = stagePort().name;
   if (v === 'vessel' && cur) {
     const ci = VT.currentIndex(cur.stops), now = cur.stops[ci];
     if (now && VT.stageOf(cur.stops, ci) === 'vessel') { $('nowIn').value = now.place; if (now.from) $('vesFrom').value = now.from.place; $('vesShip').value = now.ship || ''; }
@@ -417,7 +423,7 @@ $('hubBtn').onclick = () => withBusy(async () => {
 });
 $('nowBtn').onclick = () => withBusy(async () => {
   if (!hasOrigin()) return status('msg', 'Set where it started first (step 2).', 'err');
-  const pstage = $('nowStage').value;
+  const pstage = stageVal();
   if (['pre', 'prod', 'postprod'].includes(pstage)) {
     // Still at the plant: update the origin, no location needed.
     const o = cur.stops[0], stg0 = VT.STAGES.find((x) => x.key === pstage);
@@ -452,10 +458,10 @@ $('nowBtn').onclick = () => withBusy(async () => {
   }
   const q = $('nowIn').value.trim(); if (!q) return status('msg', pstage === 'vessel' ? 'Type the US port it is sailing to, like "Portland, OR".' : 'Type the current location, like "Whitefish, MT".', 'err');
   status('msg', `Finding ${q}…`);
-  const pdxPort = ['pdx', 'pdxproc'].includes(pstage) && /portland|pdx/i.test(q) ? VT.PRESETS.find((x) => x.name === 'Toyota Portland (PDX)') : null;
+  const pdxPort = ['pdx', 'pdxproc'].includes(pstage) ? stagePort() : null;
   const p = pdxPort ? { name: pdxPort.name, place: pdxPort.place, lat: pdxPort.lat, lng: pdxPort.lng } : picked('nowIn') || await lookup(q); if (!p) return status('msg', `Couldn't find "${q}". Try "City, ST".`, 'err');
-  const stage = $('nowStage').value, stg = VT.STAGES.find((x) => x.key === stage);
-  const s = { label: stg.label, stage, ...p, mode: stage === 'truck' ? 'truck' : stage === 'vessel' ? 'ship' : ['pdx', 'pdxproc'].includes(stage) ? 'port' : 'rail', rr: $('nowRR').value, date: $('nowDate').value || today(), note: '', status: 'current' };
+  const stage = stageVal(), stg = VT.STAGES.find((x) => x.key === stage);
+  const s = { label: pdxPort ? `${stage === 'pdx' ? 'Arrival at' : 'Processing at'} ${VT.portShort(pdxPort.name)}` : stg.label, stage, ...p, mode: stage === 'truck' ? 'truck' : stage === 'vessel' ? 'ship' : ['pdx', 'pdxproc'].includes(stage) ? 'port' : 'rail', rr: $('nowRR').value, date: $('nowDate').value || today(), note: '', status: 'current' };
   if (stage === 'vessel') {
     const port = VT.PRESETS.filter((x) => x.group === 'Ports').sort((x, y) => VT.miles(x, s) - VT.miles(y, s))[0];
     if (port && VT.miles(port, s) < 30) Object.assign(s, { name: port.name, place: port.place, lat: port.lat, lng: port.lng });
@@ -484,11 +490,13 @@ $('nowBtn').onclick = () => withBusy(async () => {
   const ci = VT.currentIndex(cur.stops), now = cur.stops[ci];
   if (now && ci > 0 && ci < last && VT.stageOf(cur.stops, ci) !== 'vessel' && VT.miles(now, s) < 5) {
     const same = VT.stageOf(cur.stops, ci) === stage;
-    now.date = s.date; now.stage = stage; now.label = stg.label; now.mode = s.mode;
+    now.date = s.date; now.stage = stage; now.label = s.label; now.mode = s.mode;
     $('nowIn').value = '';
     status('msg', same ? `Still at ${now.place}. Updated the date.` : `${now.place} is now "${stg.short}".`, 'ok');
     return commit(`Stage ${cur.code}: ${stage}`);
   }
+  // Docked at a port: the voyage ends at that port, even if it was entered as a different one.
+  if (['pdx', 'pdxproc'].includes(stage) && now && VT.stageOf(cur.stops, ci) === 'vessel' && VT.miles(now, s) > 5) Object.assign(now, { name: s.name, place: s.place, lat: s.lat, lng: s.lng });
   cur.stops.splice(last, 0, s);
   setLatest(last);
   await routeLeg(last);
@@ -600,7 +608,10 @@ function open(k) {
   renderList(); render();
   { // Stage box starts on the stage the vehicle is in now, so a vessel update doesn't fall back to "On the train".
     const ci = VT.currentIndex(cur.stops), st = ci > 0 ? VT.stageOf(cur.stops, ci) : (cur.stops[0] && cur.stops[0].stage);
-    if (st && [...$('nowStage').options].some((o) => o.value === st)) { $('nowStage').value = st; $('nowStage').dispatchEvent(new Event('change')); }
+    let sv = st;
+    if (['pdx', 'pdxproc'].includes(st)) { const here = cur.stops[ci], ves = cur.stops.find((x) => x.stage === 'vessel'), near = (q) => q && PORT_LIST.slice().sort((a, b) => VT.miles(a, q) - VT.miles(b, q))[0]; const pt = near(here) || near(ves) || PORT_LIST[0]; sv = `${st}@${pt.name}`; }
+    else if (st === 'vessel' || !['pre', 'prod', 'postprod'].includes(st)) sv = st;
+    if (sv && [...$('nowStage').options].some((o) => o.value === sv)) { $('nowStage').value = sv; $('nowStage').dispatchEvent(new Event('change')); }
   }
   refreshColors();
 }
