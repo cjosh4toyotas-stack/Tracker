@@ -156,7 +156,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=54"></script>
+<script src="assets/common.js?v=55"></script>
 <script src="assets/railroute.js?v=37"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -497,7 +497,7 @@ $('nowBtn').onclick = () => withBusy(async () => {
   const ci = VT.currentIndex(cur.stops), now = cur.stops[ci];
   if (now && ci > 0 && ci < last && VT.stageOf(cur.stops, ci) !== 'vessel' && VT.miles(now, s) < 5) {
     const same = VT.stageOf(cur.stops, ci) === stage;
-    now.date = s.date; now.stage = stage; now.label = s.label; now.mode = s.mode;
+    now.date = s.date; now.stage = stage; now.label = s.label; now.mode = s.mode; if (s.mode !== 'rail') { delete now.path; delete now.miles; }
     $('nowIn').value = '';
     status('msg', same ? `Still at ${now.place}. Updated the date.` : `${now.place} is now "${stg.short}".`, 'ok');
     return commit(`Stage ${cur.code}: ${stage}`);
@@ -598,6 +598,9 @@ function mergeVoyages(v) {
       v.stops.splice(i, 1); i--; changed = true;
     }
   }
+  // Voyage entered to one port but the vehicle docked at another: end the voyage at the port it docked at.
+  v.stops.forEach((s) => { if (['pdx', 'pdxproc'].includes(s.stage) && (s.path || s.miles)) { delete s.path; delete s.miles; changed = true; } });
+  v.stops.forEach((s, i) => { const n = v.stops[i + 1]; if (s.stage === 'vessel' && n && ['pdx', 'pdxproc'].includes(n.stage) && VT.miles(s, n) > 5) { Object.assign(s, { name: n.name, place: n.place, lat: n.lat, lng: n.lng }); changed = true; } });
   return changed;
 }
 function open(k) {

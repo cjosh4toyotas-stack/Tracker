@@ -157,7 +157,7 @@ window.VT = (function () {
   const lineMiles = (pts) => { let m = 0; for (let i = 1; i < pts.length; i++) m += miles({ lat: pts[i - 1][0], lng: pts[i - 1][1] }, { lat: pts[i][0], lng: pts[i][1] }); return m; };
   // Narrow water (port channels, the Canal, island passages, river mouths): lines there must follow the lane exactly.
   // Everywhere else is open ocean, where the line may curve freely through the ship's real positions.
-  const TIGHT = [[33, 36, 134.5, 141], [6.3, 10.2, -81.5, -78.8], [10.2, 26, -88, -72], [24, 41.5, -82.5, -72.5],
+  const TIGHT = [[33, 36, 134.5, 141], [6.3, 10.2, -81.5, -78.8], [10.2, 26, -88, -72], [23, 27.5, -82.5, -79.3], [40.45, 40.75, -74.2, -73.85], [36.8, 39.3, -76.6, -75.9], [30.2, 30.5, -81.6, -81.3],
     [45.5, 46.6, -125, -122.5], [47.8, 48.8, -125.5, -122], [33.4, 34.6, -121.2, -117.9], [11, 30, -98, -80]];
   const tight = (q) => { const ln = ((q[1] + 540) % 360) - 180; return TIGHT.some(([a, b, c, d]) => q[0] >= a && q[0] <= b && ln >= c && ln <= d); };
   // Splits a sea route at the ship's position: [sailed, ahead]. Leaves the lane well before the ship and rejoins
@@ -266,7 +266,17 @@ window.VT = (function () {
     const cur = currentIndex(stops), last = stops.length - 1;
     return !!(hub && hub.path && hub.path.length > 1 && cur > 0 && cur < last && stageOf(stops, cur) === 'rail');
   }
-  function progress(stops, hub) {
+  // A voyage always ends where the vehicle actually docked: if the next stop is a port arrival, sail there.
+  function dock(stops) {
+    return stops.map((s, i) => {
+      const n = stops[i + 1];
+      // A port step has no train leg: drop any rail line left over from when it was entered as "On the train".
+      if (['pdx', 'pdxproc'].includes(s.stage) && (s.path || s.miles)) { s = { ...s }; delete s.path; delete s.miles; }
+      return s.stage === 'vessel' && n && ['pdx', 'pdxproc'].includes(n.stage) ? { ...s, name: n.name, place: n.place, lat: n.lat, lng: n.lng } : s;
+    });
+  }
+  function progress(stops0, hub) {
+    const stops = dock(stops0);
     if (stops.length < 2) return { pct: 0, traveled: 0, total: 0 };
     const cur = currentIndex(stops), last = stops.length - 1;
     let total = 0, traveled = 0;
@@ -337,7 +347,8 @@ window.VT = (function () {
   }
   // Sailed line for a ship that has docked: through every check-in to the port.
   function e0(s, sea) { const e = s.shipPos ? shipEstimate({ ...s, shipAt: null }, sea) : null; return e ? smoothSea(e.sailed.concat(e.ahead.slice(1)), shipChecks(s).map((c) => [c.pos[0], W(c.pos[1])])) : smoothSea(sea); }
-  function drawRoute(map, rawStops, opts = {}) {
+  function drawRoute(map, rawStops0, opts = {}) {
+    const rawStops = dock(rawStops0);
     const g = L.layerGroup().addTo(map);
     if (!rawStops.length) return g;
     const stops = rawStops.map((s) => ({ ...s, lng: wrapLng(s.lng) }));
