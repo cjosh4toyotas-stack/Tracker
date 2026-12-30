@@ -47,7 +47,7 @@
   .port { width:20px; height:20px; border-radius:50%; background:#1d6fd6; border:1.5px solid #fff; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.5); }
   .office { width:24px; height:24px; border-radius:6px; background:#000; border:2px solid var(--red); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.6); }
   .plant.isoffice .yr { color:#fff; }
-  .rgn { width:22px; height:22px; border-radius:5px; background:#fff; border:2px solid var(--red); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.6); }
+  .rgn { width:22px; height:22px; border-radius:5px; background:#FF7A00; border:2px solid var(--red); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.6); }
   .plant.isrgn .yr { color:#ff6b78; }
   .porttog { font:600 12px Figtree, Arial, sans-serif; color:#fff; background:rgba(12,12,16,.82); border:1px solid rgba(255,255,255,.18); border-radius:99px; padding:7px 12px; cursor:pointer; }
   .porttog.on { background:#1d6fd6; border-color:#1d6fd6; }
@@ -100,7 +100,7 @@
   </div>
   <div class="chips" id="chips"></div>
   <div id="map"></div>
-  <div class="legend"><span><img src="assets/toyota-logo.png" alt="">Toyota plant</span><span><i style="background:#1d6fd6"></i>U.S. port where imported Toyotas arrive</span><span><i style="background:#000;border-color:#EB0A1E;border-radius:5px"></i>Executive office</span><span><i style="background:#fff;border-color:#EB0A1E;border-radius:5px"></i>U.S. regional office</span></div>
+  <div class="legend"><span><img src="assets/toyota-logo.png" alt="">Toyota plant</span><span><i style="background:#1d6fd6"></i>U.S. port where imported Toyotas arrive</span><span><i style="background:#000;border-color:#EB0A1E;border-radius:5px"></i>Executive office</span><span><i style="background:#FF7A00;border-color:#EB0A1E;border-radius:5px"></i>U.S. regional office</span></div>
   <div id="list"></div>
   <footer>Plant list, start of production and main products from Toyota Motor Corporation's manufacturing locations (2026). Map pins sit on each plant's site, checked against satellite imagery; plants not yet checked are listed without a pin. Products change with each model year.</footer>
 </main>
@@ -247,7 +247,7 @@ const markers = P.filter((p) => p.ok).map((p) => {
 
 const portMarkers = PORTS.map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="port">${PORT_SVG}</div>`, className: '', iconSize: [22, 22], iconAnchor: [11, 11] }), zIndexOffset: 500 })
   .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">Imported Toyota and Lexus vehicles arrive here and are processed by Toyota Logistics Services before shipping to dealers.</div></div>`) }));
-const rgnMarkers = RGN.filter((p) => p.ok).map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="rgn"><img src="assets/icons/office-region.svg" alt="" width="16" height="16" style="display:block"></div>`, className: '', iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 700 })
+const rgnMarkers = RGN.filter((p) => p.ok).map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="rgn"><img src="assets/icons/region-map.svg" alt="" width="16" height="16" style="display:block"></div>`, className: '', iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 700 })
   .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">${esc(p.role)}</div></div>`) }));
 const officeMarkers = OFFICES.map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="office"><img src="assets/icons/office-hq.svg" alt="" width="17" height="17" style="display:block"></div>`, className: '', iconSize: [28, 28], iconAnchor: [14, 14] }), zIndexOffset: 800 })
   .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">${esc(p.role)}</div></div>`) }));
