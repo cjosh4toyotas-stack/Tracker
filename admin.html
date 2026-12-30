@@ -355,6 +355,13 @@ $('originBtn').onclick = () => withBusy(async () => {
 const PORT_LIST = VT.PRESETS.filter((x) => x.group === 'Ports' && x.name !== 'Port of Portland');
 { const sel = $('nowStage'), ves = [...sel.options].find((o) => o.value === 'vessel'); let after = ves;
   PORT_LIST.forEach((pt) => ['pdx', 'pdxproc'].forEach((k) => { const o = document.createElement('option'); o.value = `${k}@${pt.name}`; o.textContent = `${k === 'pdx' ? 'Arrival at' : 'Processing at'} ${VT.portShort(pt.name)}`; after.after(o); after = o; })); }
+// A ship position at (or next to) a U.S. port means that's where it's docking: the voyage, and the red line, end there.
+function dockAt(v) {
+  if (!v || !v.shipPos) return;
+  const q = { lat: v.shipPos[0], lng: v.shipPos[1] };
+  const pt = PORT_LIST.slice().sort((a, b) => VT.miles(a, q) - VT.miles(b, q))[0];
+  if (pt && VT.miles(pt, q) < 40 && VT.miles(pt, v) > 5) Object.assign(v, { name: pt.name, place: pt.place, lat: pt.lat, lng: pt.lng });
+}
 const stageVal = () => $('nowStage').value.split('@')[0];
 const stagePort = () => { const n = $('nowStage').value.split('@')[1]; return n ? PORT_LIST.find((x) => x.name === n) : null; };
 $('nowStage').addEventListener('change', () => {
@@ -449,10 +456,10 @@ $('nowBtn').onclick = () => withBusy(async () => {
       if (pq) {
         const pos = parsePos(pq); if (!pos) return status('msg', 'Couldn\'t read the ship position. Paste it like 37.437123, -155.720029.', 'err');
         if (now0.shipPos) (now0.shipLog = now0.shipLog || []).push({ pos: now0.shipPos, at: now0.shipAt || null });
-        now0.shipPos = pos; now0.shipAt = new Date().toISOString();
+        now0.shipPos = pos; now0.shipAt = new Date().toISOString(); dockAt(now0);
       }
       now0.date = $('nowDate').value || today(); $('vesPos').value = ''; $('nowIn').value = now0.place;
-      status('msg', pq ? `Ship position updated. Still sailing to ${now0.place}.` : `Updated. Sailing to ${now0.place}.`, 'ok');
+      status('msg', pq ? `Ship position updated. Sailing to ${now0.name || now0.place}.` : `Updated. Sailing to ${now0.place}.`, 'ok');
       return commit(`Ship position ${cur.code}`);
     }
   }
@@ -475,7 +482,7 @@ $('nowBtn').onclick = () => withBusy(async () => {
     if (now0 && VT.stageOf(cur.stops, ci0) === 'vessel' && VT.miles(now0, s) < 5) {
       if (s.shipPos) {
         if (now0.shipPos) (now0.shipLog = now0.shipLog || []).push({ pos: now0.shipPos, at: now0.shipAt || null }); // keep the old check-in
-        now0.shipPos = s.shipPos; now0.shipAt = s.shipAt;
+        now0.shipPos = s.shipPos; now0.shipAt = s.shipAt; dockAt(now0);
       }
       if (s.from) now0.from = s.from;
       if (s.ship) now0.ship = s.ship;
