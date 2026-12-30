@@ -346,7 +346,7 @@ window.VT = (function () {
       L.polyline(arc(h, dest), { color: '#000000', weight: 6, opacity: 0.35 }).addTo(g);
       L.polyline(arc(h, dest), { color: '#ffffff', weight: 3.5, opacity: 1, dashArray: '1 7', lineCap: 'round' }).addTo(g);
       L.marker([h.lat, h.lng], {
-        icon: L.divIcon({ html: `<div class="vt-pin vt-next" style="background:#050507;border-color:#55555f;color:#8a8a94;width:28px;height:28px;margin:3px">${svg('rail')}</div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] })
+        icon: L.divIcon({ html: `<div class="vt-pin vt-next" style="width:34px;height:34px;padding:0;margin:0;background:#fff;border:2px solid #55555f;border-radius:50%;display:flex;align-items:center;justify-content:center"><img src="assets/icons/logistics-hub.svg" alt="" width="24" height="24" style="width:24px;height:24px;display:block"></div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] })
       }).bindTooltip('Logistics Hub', { permanent: true, direction: 'bottom', offset: [0, 16], className: 'vt-tip' })
         .addTo(g);
     }
