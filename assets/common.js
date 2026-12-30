@@ -25,7 +25,8 @@ window.VT = (function () {
     { group: 'Ports', name: 'Port of Baltimore', place: 'Baltimore, MD', lat: 39.25, lng: -76.53 },
     { group: 'Ports', name: 'Port of New York and New Jersey', place: 'Newark, NJ', lat: 40.68, lng: -74.15 },
     { group: 'Hubs', name: 'BNSF Logistics Park Chicago', place: 'Elwood, IL', lat: 41.3893, lng: -88.1530, yard: [[41.4018, -88.1547], [41.4004, -88.1536], [41.3977, -88.1531], [41.3941, -88.1530], [41.3893, -88.1530]] },
-    { group: 'Hubs', name: 'BNSF Logistics Park Kansas City', place: 'Edgerton, KS', lat: 38.762, lng: -94.997 }
+    { group: 'Hubs', name: 'BNSF Logistics Park Kansas City', place: 'Edgerton, KS', lat: 38.762, lng: -94.997 },
+    { group: 'Hubs', name: 'CPKC Knoche Yard Kansas City', place: 'Kansas City, MO', lat: 39.1300, lng: -94.5330, yard: [[39.1295, -94.5440], [39.1300, -94.5380], [39.1302, -94.5330], [39.1298, -94.5250]] }
   ];
 
   const MODES = { rail: 'Rail', truck: 'Truck', ship: 'Ship', plant: 'Plant', port: 'Port' };

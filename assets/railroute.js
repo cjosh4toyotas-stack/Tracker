@@ -3,7 +3,7 @@
 window.RailRoute = (function () {
   const SVC = 'https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_North_American_Rail_Network_Lines/FeatureServer/0/query';
   const NET_COST = { M: 1, O: 1.35, S: 1.5, T: 1.6, Y: 2.5, I: 3, R: 3 };
-  const RAILROADS = { '': 'Any railroad', BNSF: 'BNSF', UP: 'Union Pacific', CSXT: 'CSX', NS: 'Norfolk Southern', CN: 'CN', CPKC: 'CPKC', KCS: 'KCS (CPKC)', CPRS: 'CP (CPKC)' };
+  const RAILROADS = { '': 'Any railroad', BNSF: 'BNSF', UP: 'Union Pacific', CSXT: 'CSX', NS: 'Norfolk Southern', CN: 'CN', CPKC: 'CPKC' };
 
   const toRad = Math.PI / 180;
   function mi(a, b) { // a,b = [lng,lat]
