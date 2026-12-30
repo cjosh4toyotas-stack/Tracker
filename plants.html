@@ -247,7 +247,7 @@ const markers = P.filter((p) => p.ok).map((p) => {
 
 const portMarkers = PORTS.map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="port">${PORT_SVG}</div>`, className: '', iconSize: [22, 22], iconAnchor: [11, 11] }), zIndexOffset: 500 })
   .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">Imported Toyota and Lexus vehicles arrive here and are processed by Toyota Logistics Services before shipping to dealers.</div></div>`) }));
-const rgnMarkers = RGN.filter((p) => p.ok).map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="rgn"><img src="assets/icons/office-region-white.svg" alt="" width="12" height="12" style="display:block"></div>`, className: '', iconSize: [21, 21], iconAnchor: [10.5, 10.5] }), zIndexOffset: 700 })
+const rgnMarkers = RGN.filter((p) => p.ok).map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="rgn"><img src="assets/icons/office-region-red.svg" alt="" width="12" height="12" style="display:block"></div>`, className: '', iconSize: [21, 21], iconAnchor: [10.5, 10.5] }), zIndexOffset: 700 })
   .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">${esc(p.role)}</div></div>`) }));
 const officeMarkers = OFFICES.map((p) => ({ p, m: L.marker([p.lat, p.lng], { icon: L.divIcon({ html: `<div class="office"><img src="assets/icons/office-hq.svg" alt="" width="17" height="17" style="display:block"></div>`, className: '', iconSize: [28, 28], iconAnchor: [14, 14] }), zIndexOffset: 800 })
   .bindPopup(`<div class="pop"><b>${esc(p.name)}</b><div class="pl">${esc(p.city)}</div><div class="pr">${esc(p.role)}</div></div>`) }));
