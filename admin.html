@@ -131,6 +131,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       <div class="card">
         <h3>Send to client</h3>
         <label>Client first name</label><input id="cName" placeholder="First name" autocomplete="off">
+        <div id="arrBox" style="display:none"><label>Ready to pick up</label><input id="cReady" placeholder="today after 3, tomorrow morning, Saturday at 10" autocomplete="off"></div>
         <label>Text message</label><textarea id="cMsg" rows="4" style="width:100%;font:15px var(--font);color:#fff;background:#0d0d11;border:1px solid var(--line);border-radius:10px;padding:11px 12px;resize:vertical"></textarea>
         <div class="btns"><button class="btn red" id="copyMsg">Copy message</button><button class="btn sm" id="copy">Copy link only</button></div>
         <div class="linkbox"><code id="link"></code></div>
@@ -620,7 +621,7 @@ function open(k) {
   if (cur.stops.length > 1 && !cur.stops[0].origin) cur.stops[0].origin = true;
   const d = cur.stops[cur.stops.length - 1]; d.mode = 'truck';
   $('editor').style.display = '';
-  $('cName').value = (cur.client || '').split(/\s+/)[0] || ''; delete $('cName').dataset.typed; msgEdited = false;
+  $('cName').value = (cur.client || '').split(/\s+/)[0] || ''; delete $('cName').dataset.typed; msgEdited = false; $('cReady').value = ''; msgMode = '';
   ['client', 'vehicle', 'color', 'eta'].forEach((f) => $(f).value = cur[f] || '');
   $('vin').value = cur.vin || (cur.temp ? '' : cur.code);
   status('vinMsg', cur.temp ? 'Enter the VIN. The tracking code is its last 6.' : `Tracking code: ${cur.code}`, cur.temp ? 'err' : '');
@@ -693,13 +694,27 @@ Object.entries(RailRoute.RAILROADS).forEach(([k, v]) => { const o = document.cre
 $('copy').onclick = async () => { await navigator.clipboard.writeText($('link').textContent); status('pubStatus', 'Link copied.', 'ok'); };
 // Pre-written text for the client. The name is only used here, never saved or published.
 let msgEdited = false;
+let msgMode = '';
+const isArrived = () => { const d = cur && cur.stops[cur.stops.length - 1]; return !!(d && cur.stops.length > 1 && (d.status === 'current' || d.status === 'done')); };
 function buildMsg() {
   if (!cur) return '';
   const name = $('cName').value.trim();
   const veh = cur.vehicle ? `your ${cur.vehicle}` : 'your new Toyota';
+  if (isArrived()) {
+    // Arrival text: pickup time is whatever Josh types; the rest stays editable in the box.
+    const ready = $('cReady').value.trim();
+    const Veh = veh.charAt(0).toUpperCase() + veh.slice(1);
+    return `${name ? 'Hi ' + name + ', g' : 'G'}reat news! ${Veh} has arrived here at McGrath Toyota${ready ? ` and will be ready to pick up ${ready}` : ''}. Paperwork usually takes about 30 to 45 minutes. What time works for you to pick it up?\nJosh at McGrath Toyota`;
+  }
   return `${name ? 'Hi ' + name + ', h' : 'H'}ere's a live tracker for ${veh} so you can follow it on its way.\n${$('link').textContent}\nJosh at McGrath Toyota`;
 }
-function refreshMsg() { if (!msgEdited) $('cMsg').value = buildMsg(); }
+function refreshMsg() {
+  const mode = isArrived() ? 'arrived' : 'tracker';
+  $('arrBox').style.display = mode === 'arrived' ? '' : 'none';
+  if (mode !== msgMode) { msgMode = mode; msgEdited = false; } // switch to the arrival text when it arrives
+  if (!msgEdited) $('cMsg').value = buildMsg();
+}
+$('cReady').addEventListener('input', () => { msgEdited = false; refreshMsg(); });
 $('cName').addEventListener('input', () => { $('cName').dataset.typed = '1'; msgEdited = false; refreshMsg(); });
 $('cMsg').addEventListener('input', () => { msgEdited = true; });
 $('copyMsg').onclick = async () => { await navigator.clipboard.writeText($('cMsg').value); status('pubStatus', 'Message copied. Paste it into your text to the client.', 'ok'); };
