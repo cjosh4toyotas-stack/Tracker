@@ -439,7 +439,7 @@ window.VT = (function () {
       const moving = state === 'here' && !last && i > 0 && stageOf(stops, i) === 'rail';
       const oname = originName(s);
       const tip = i === 0 ? (state === 'here' ? oname + ' · Now' : oname) : state === 'here' ? (last ? 'Arrived' : moving ? 'Last sighted' : s.unknown ? 'On the truck' : 'Now') : last ? 'McGrath Toyota' : '';
-      if (tip && opts.labels !== false) m.bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip' + (state === 'here' ? ' vt-tip-here' : '') });
+      if (tip && opts.labels !== false) m.bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip' + (state === 'here' ? (last ? ' vt-tip-arrived' : ' vt-tip-here') : '') });
       if (opts.onClick) m.on('click', () => opts.onClick(i));
     });
     return g;
