@@ -132,7 +132,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       <div class="card">
         <h3>Send to client</h3>
         <label>Client first name(s)</label><input id="cName" placeholder="First name, or both names" autocomplete="off">
-        <div id="arrBox" style="display:none"><label>Ready to pick up</label><input id="cReady" placeholder="today after 3, tomorrow morning, Saturday at 10" autocomplete="off"></div>
+        <div id="arrBox" style="display:none"><div class="row"><div><label>Pickup day</label><input type="date" id="cDay"></div><div><label>Ready after</label><input type="time" id="cTime" step="900"></div></div></div>
         <label>Text message</label><textarea id="cMsg" rows="4" style="width:100%;font:15px var(--font);color:#fff;background:#0d0d11;border:1px solid var(--line);border-radius:10px;padding:11px 12px;resize:vertical"></textarea>
         <div class="btns"><button class="btn red" id="copyMsg">Copy message</button><button class="btn sm" id="copy">Copy link only</button></div>
         <div class="linkbox"><code id="link"></code></div>
@@ -622,7 +622,7 @@ function open(k) {
   if (cur.stops.length > 1 && !cur.stops[0].origin) cur.stops[0].origin = true;
   const d = cur.stops[cur.stops.length - 1]; d.mode = 'truck';
   $('editor').style.display = '';
-  $('cName').value = cur.first || firstNames(cur.client); delete $('cName').dataset.typed; msgEdited = false; $('cReady').value = ''; msgMode = '';
+  $('cName').value = cur.first || firstNames(cur.client); delete $('cName').dataset.typed; msgEdited = false; $('cDay').value = ''; $('cTime').value = ''; msgMode = '';
   ['client', 'vehicle', 'color', 'eta', 'first'].forEach((f) => $(f).value = cur[f] || '');
   $('vin').value = cur.vin || (cur.temp ? '' : cur.code);
   status('vinMsg', cur.temp ? 'Enter the VIN. The tracking code is its last 6.' : `Tracking code: ${cur.code}`, cur.temp ? 'err' : '');
@@ -709,7 +709,7 @@ function buildMsg() {
   const veh = cur.vehicle ? `your ${cur.vehicle}` : 'your new Toyota';
   if (isArrived()) {
     // Arrival text: pickup time is whatever Josh types; the rest stays editable in the box.
-    const ready = $('cReady').value.trim();
+    const ready = pickupText();
     const Veh = veh.charAt(0).toUpperCase() + veh.slice(1);
     return `${name ? 'Hi ' + name + ', g' : 'G'}reat news! ${Veh} has arrived here at McGrath Toyota${ready ? ` and will be ready to pick up ${ready}` : ''}. ${cur.vin ? `The VIN is ${String(cur.vin).toUpperCase()} if you need it for your insurance. ` : ''}Paperwork usually takes about 30 to 45 minutes. What time works for you to pick it up?\nJosh at McGrath Toyota`;
   }
@@ -721,7 +721,20 @@ function refreshMsg() {
   if (mode !== msgMode) { msgMode = mode; msgEdited = false; } // switch to the arrival text when it arrives
   if (!msgEdited) $('cMsg').value = buildMsg();
 }
-$('cReady').addEventListener('input', () => { msgEdited = false; refreshMsg(); });
+['cDay', 'cTime'].forEach((id) => $(id).addEventListener('input', () => { msgEdited = false; refreshMsg(); }));
+// "today after 2 PM", "tomorrow after 9:30 AM", "Saturday, January 3 after 10 AM"
+function pickupText() {
+  const d = $('cDay').value, t = $('cTime').value;
+  let day = '';
+  if (d) {
+    const dt = new Date(d + 'T12:00:00'), now = new Date(); now.setHours(12, 0, 0, 0);
+    const diff = Math.round((dt - now) / 864e5);
+    day = diff === 0 ? 'today' : diff === 1 ? 'tomorrow' : dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+  let time = '';
+  if (t) { const [h, m] = t.split(':').map(Number); time = `after ${(h % 12) || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; }
+  return [day, time].filter(Boolean).join(' ');
+}
 $('cName').addEventListener('input', () => { $('cName').dataset.typed = '1'; if (cur) { cur.first = $('cName').value.trim(); $('first').value = cur.first; saveLocal(); clearTimeout(typing); typing = setTimeout(() => commit(`Details ${cur.code}`), 1500); } msgEdited = false; refreshMsg(); });
 $('cMsg').addEventListener('input', () => { msgEdited = true; });
 $('copyMsg').onclick = async () => { await navigator.clipboard.writeText($('cMsg').value); status('pubStatus', 'Message copied. Paste it into your text to the client.', 'ok'); };
