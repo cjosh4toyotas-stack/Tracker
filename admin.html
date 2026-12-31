@@ -74,6 +74,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
       <div class="card">
         <h3><span class="num">1</span>Vehicle</h3>
         <label>Client name <small style="color:var(--muted);font-weight:400">(only you see this, never on the client page)</small></label><input id="client" placeholder="Client name" autocomplete="off">
+        <label>First name(s) for texts <small style="color:var(--muted);font-weight:400">(how you greet them, never on the client page)</small></label><input id="first" placeholder="Jeremy and Sarah" autocomplete="off">
         <label>Vehicle</label><input id="vehicle" placeholder="2027 RAV4 Limited AWD">
         <div class="row">
           <div><label>Color (window sticker name)</label><input id="color" list="tcolors" placeholder="Midnight Black Metallic" autocomplete="off"><datalist id="tcolors">
@@ -621,8 +622,8 @@ function open(k) {
   if (cur.stops.length > 1 && !cur.stops[0].origin) cur.stops[0].origin = true;
   const d = cur.stops[cur.stops.length - 1]; d.mode = 'truck';
   $('editor').style.display = '';
-  $('cName').value = firstNames(cur.client); delete $('cName').dataset.typed; msgEdited = false; $('cReady').value = ''; msgMode = '';
-  ['client', 'vehicle', 'color', 'eta'].forEach((f) => $(f).value = cur[f] || '');
+  $('cName').value = cur.first || firstNames(cur.client); delete $('cName').dataset.typed; msgEdited = false; $('cReady').value = ''; msgMode = '';
+  ['client', 'vehicle', 'color', 'eta', 'first'].forEach((f) => $(f).value = cur[f] || '');
   $('vin').value = cur.vin || (cur.temp ? '' : cur.code);
   status('vinMsg', cur.temp ? 'Enter the VIN. The tracking code is its last 6.' : `Tracking code: ${cur.code}`, cur.temp ? 'err' : '');
   $('nowDate').value = today(); status('msg', ''); status('pubStatus', '');
@@ -637,9 +638,10 @@ function open(k) {
   refreshColors();
 }
 let typing;
-['client', 'vehicle', 'color', 'eta'].forEach((f) => $(f).addEventListener('input', () => {
+['client', 'vehicle', 'color', 'eta', 'first'].forEach((f) => $(f).addEventListener('input', () => {
   if (!cur) return; cur[f] = $(f).value.trim(); saveLocal();
-  if (f === 'client') { renderList(); if (!$('cName').dataset.typed) { $('cName').value = firstNames(cur.client); msgEdited = false; refreshMsg(); } }
+  if (f === 'client') renderList();
+  if (f === 'client' || f === 'first') { $('cName').value = cur.first || firstNames(cur.client); msgEdited = false; refreshMsg(); }
   clearTimeout(typing); typing = setTimeout(() => commit(`Details ${cur.code}`), 1500);
 }));
 function vin6(v) {
@@ -692,7 +694,7 @@ $('vehicle').addEventListener('input', refreshColors);
 $('vin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vin').blur(); } });
 Object.entries(RailRoute.RAILROADS).forEach(([k, v]) => { const o = document.createElement('option'); o.value = k; o.textContent = v; $('nowRR').appendChild(o); });
 $('copy').onclick = async () => { await navigator.clipboard.writeText($('link').textContent); status('pubStatus', 'Link copied.', 'ok'); };
-// Pre-written text for the client. The name is only used here, never saved or published.
+// Pre-written text for the client. First names are saved with the vehicle for Josh only, never published.
 let msgEdited = false;
 // "Jeremy Faden & Sarah Klemuk" -> "Jeremy and Sarah". The box stays editable.
 function firstNames(full) {
@@ -720,7 +722,7 @@ function refreshMsg() {
   if (!msgEdited) $('cMsg').value = buildMsg();
 }
 $('cReady').addEventListener('input', () => { msgEdited = false; refreshMsg(); });
-$('cName').addEventListener('input', () => { $('cName').dataset.typed = '1'; msgEdited = false; refreshMsg(); });
+$('cName').addEventListener('input', () => { $('cName').dataset.typed = '1'; if (cur) { cur.first = $('cName').value.trim(); $('first').value = cur.first; saveLocal(); clearTimeout(typing); typing = setTimeout(() => commit(`Details ${cur.code}`), 1500); } msgEdited = false; refreshMsg(); });
 $('cMsg').addEventListener('input', () => { msgEdited = true; });
 $('copyMsg').onclick = async () => { await navigator.clipboard.writeText($('cMsg').value); status('pubStatus', 'Message copied. Paste it into your text to the client.', 'ok'); };
 async function deleteVehicle(k) {
