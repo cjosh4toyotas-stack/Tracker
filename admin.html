@@ -156,7 +156,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=55"></script>
+<script src="assets/common.js?v=56"></script>
 <script src="assets/railroute.js?v=37"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -462,6 +462,16 @@ $('nowBtn').onclick = () => withBusy(async () => {
       status('msg', pq ? `Ship position updated. Sailing to ${now0.name || now0.place}.` : `Updated. Sailing to ${now0.place}.`, 'ok');
       return commit(`Ship position ${cur.code}`);
     }
+  }
+  if (pstage === 'truck' && !$('nowIn').value.trim()) {
+    // On the truck, location not given: it left from the last stop and is headed to McGrath. No made-up position.
+    const ci = VT.currentIndex(cur.stops), from = cur.stops[ci], last = cur.stops.length - 1;
+    if (!from || ci === last) return status('msg', 'Enter where it is first.', 'err');
+    if (VT.stageOf(cur.stops, ci) === 'truck' && from.unknown) { from.date = $('nowDate').value || today(); status('msg', 'Still on the truck. Updated the date.', 'ok'); return commit(`Stage ${cur.code}: truck`); }
+    const t = { label: 'On Truck for Delivery', stage: 'truck', mode: 'truck', unknown: true, name: 'On the truck', place: 'On the way to McGrath Toyota', lat: from.lat, lng: from.lng, date: $('nowDate').value || today(), rr: '', note: '' };
+    cur.stops.splice(last, 0, t); setLatest(last);
+    status('msg', 'On the truck. Location not given, so the map shows it leaving its last stop for McGrath.', 'ok');
+    return commit(`Stage ${cur.code}: truck`);
   }
   const q = $('nowIn').value.trim(); if (!q) return status('msg', pstage === 'vessel' ? 'Type the US port it is sailing to, like "Portland, OR".' : 'Type the current location, like "Whitefish, MT".', 'err');
   status('msg', `Finding ${q}…`);

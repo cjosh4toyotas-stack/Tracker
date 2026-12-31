@@ -393,6 +393,10 @@ window.VT = (function () {
       if (done) {
         L.polyline(pts, { color: '#EB0A1E', weight: 9, opacity: 0.25 }).addTo(g);
         L.polyline(pts, { color: '#ff2a3d', weight: 4, opacity: 1 }).addTo(g);
+      } else if (stops[i - 1].unknown && i === stops.length - 1) {
+        // On the truck with no position given: dotted road line from where it left to McGrath.
+        L.polyline(arc(stops[i - 1], stops[i]), { color: '#000000', weight: 6, opacity: 0.35 }).addTo(g);
+        L.polyline(arc(stops[i - 1], stops[i]), { color: '#ffffff', weight: 3.5, opacity: 1, dashArray: '1 7', lineCap: 'round' }).addTo(g);
       } else if (stops[i].path && stops[i].path.length > 1) {
         // Only draw legs ahead when they follow real track; no straight guess lines.
         L.polyline(pts, { color: '#ffffff', weight: 3, opacity: 0.85, dashArray: truck ? '2 8' : '10 10' }).addTo(g);
@@ -434,7 +438,7 @@ window.VT = (function () {
       m.bindPopup(`<div class="vt-pop"><b>${esc(s.label || s.name)}</b><div>${esc(s.place || s.name || '')}</div>${date}</div>`);
       const moving = state === 'here' && !last && i > 0 && stageOf(stops, i) === 'rail';
       const oname = originName(s);
-      const tip = i === 0 ? (state === 'here' ? oname + ' · Now' : oname) : state === 'here' ? (last ? 'Arrived' : moving ? 'Last sighted' : 'Now') : last ? 'McGrath Toyota' : '';
+      const tip = i === 0 ? (state === 'here' ? oname + ' · Now' : oname) : state === 'here' ? (last ? 'Arrived' : moving ? 'Last sighted' : s.unknown ? 'On the truck' : 'Now') : last ? 'McGrath Toyota' : '';
       if (tip && opts.labels !== false) m.bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip' + (state === 'here' ? ' vt-tip-here' : '') });
       if (opts.onClick) m.on('click', () => opts.onClick(i));
     });
