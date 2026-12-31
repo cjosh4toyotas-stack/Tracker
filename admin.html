@@ -711,7 +711,7 @@ function buildMsg() {
     // Arrival text: pickup time is whatever Josh types; the rest stays editable in the box.
     const ready = $('cReady').value.trim();
     const Veh = veh.charAt(0).toUpperCase() + veh.slice(1);
-    return `${name ? 'Hi ' + name + ', g' : 'G'}reat news! ${Veh} has arrived here at McGrath Toyota${ready ? ` and will be ready to pick up ${ready}` : ''}. Paperwork usually takes about 30 to 45 minutes. What time works for you to pick it up?\nJosh at McGrath Toyota`;
+    return `${name ? 'Hi ' + name + ', g' : 'G'}reat news! ${Veh} has arrived here at McGrath Toyota${ready ? ` and will be ready to pick up ${ready}` : ''}. ${cur.vin ? `The VIN is ${String(cur.vin).toUpperCase()} if you need it for your insurance. ` : ''}Paperwork usually takes about 30 to 45 minutes. What time works for you to pick it up?\nJosh at McGrath Toyota`;
   }
   return `${name ? 'Hi ' + name + ', h' : 'H'}ere's a live tracker for ${veh} so you can follow it on its way.\n${$('link').textContent}\nJosh at McGrath Toyota`;
 }
