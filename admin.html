@@ -130,7 +130,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 
       <div class="card">
         <h3>Send to client</h3>
-        <label>Client first name</label><input id="cName" placeholder="First name" autocomplete="off">
+        <label>Client first name(s)</label><input id="cName" placeholder="First name, or both names" autocomplete="off">
         <div id="arrBox" style="display:none"><label>Ready to pick up</label><input id="cReady" placeholder="today after 3, tomorrow morning, Saturday at 10" autocomplete="off"></div>
         <label>Text message</label><textarea id="cMsg" rows="4" style="width:100%;font:15px var(--font);color:#fff;background:#0d0d11;border:1px solid var(--line);border-radius:10px;padding:11px 12px;resize:vertical"></textarea>
         <div class="btns"><button class="btn red" id="copyMsg">Copy message</button><button class="btn sm" id="copy">Copy link only</button></div>
@@ -621,7 +621,7 @@ function open(k) {
   if (cur.stops.length > 1 && !cur.stops[0].origin) cur.stops[0].origin = true;
   const d = cur.stops[cur.stops.length - 1]; d.mode = 'truck';
   $('editor').style.display = '';
-  $('cName').value = (cur.client || '').split(/\s+/)[0] || ''; delete $('cName').dataset.typed; msgEdited = false; $('cReady').value = ''; msgMode = '';
+  $('cName').value = firstNames(cur.client); delete $('cName').dataset.typed; msgEdited = false; $('cReady').value = ''; msgMode = '';
   ['client', 'vehicle', 'color', 'eta'].forEach((f) => $(f).value = cur[f] || '');
   $('vin').value = cur.vin || (cur.temp ? '' : cur.code);
   status('vinMsg', cur.temp ? 'Enter the VIN. The tracking code is its last 6.' : `Tracking code: ${cur.code}`, cur.temp ? 'err' : '');
@@ -639,7 +639,7 @@ function open(k) {
 let typing;
 ['client', 'vehicle', 'color', 'eta'].forEach((f) => $(f).addEventListener('input', () => {
   if (!cur) return; cur[f] = $(f).value.trim(); saveLocal();
-  if (f === 'client') { renderList(); if (!$('cName').dataset.typed) { $('cName').value = cur.client.split(/\s+/)[0] || ''; msgEdited = false; refreshMsg(); } }
+  if (f === 'client') { renderList(); if (!$('cName').dataset.typed) { $('cName').value = firstNames(cur.client); msgEdited = false; refreshMsg(); } }
   clearTimeout(typing); typing = setTimeout(() => commit(`Details ${cur.code}`), 1500);
 }));
 function vin6(v) {
@@ -694,6 +694,11 @@ Object.entries(RailRoute.RAILROADS).forEach(([k, v]) => { const o = document.cre
 $('copy').onclick = async () => { await navigator.clipboard.writeText($('link').textContent); status('pubStatus', 'Link copied.', 'ok'); };
 // Pre-written text for the client. The name is only used here, never saved or published.
 let msgEdited = false;
+// "Jeremy Faden & Sarah Klemuk" -> "Jeremy and Sarah". The box stays editable.
+function firstNames(full) {
+  const parts = String(full || '').split(/\s*(?:&|\+|\/|,|\band\b)\s*/i).map((p) => p.trim().split(/\s+/)[0]).filter(Boolean);
+  return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0] || '';
+}
 let msgMode = '';
 const isArrived = () => { const d = cur && cur.stops[cur.stops.length - 1]; return !!(d && cur.stops.length > 1 && (d.status === 'current' || d.status === 'done')); };
 function buildMsg() {
