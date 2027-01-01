@@ -35,8 +35,7 @@
   try {
     let r = null;
     try { r = await fetch(`${API}/v/${code}`, { cache: 'no-store' }); } catch (e) {}
-    if (r && r.status === 404) { try { const j = await r.clone().json(); if (j.error) r = null; } catch (e) {} }
-    if (!r || !r.ok) r = await fetch(`vehicles/${code}.json?t=${Date.now()}`, { cache: 'no-store' }); // not on the server yet or server unreachable: last GitHub copy
+    // The server is the only source. No copies of client trips are kept in the public site files.
     if (!r.ok) throw 0;
     d = await r.json();
   } catch (e) {
