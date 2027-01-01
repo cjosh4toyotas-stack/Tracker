@@ -394,7 +394,7 @@ window.VT = (function () {
         // Truck legs are blue; rail and everything else red.
         L.polyline(pts, { color: truck ? '#1d6fd6' : '#EB0A1E', weight: 9, opacity: 0.25 }).addTo(g);
         L.polyline(pts, { color: truck ? '#4aa3ff' : '#ff2a3d', weight: 4, opacity: 1 }).addTo(g);
-      } else if (stops[i - 1].unknown && i === stops.length - 1) {
+      } else if ((stops[i - 1].unknown || stops[i - 1].mode === 'truck') && i === stops.length - 1 && i - 1 === cur) {
         // On the truck with no position given: dotted road line from where it left to McGrath.
         L.polyline(arc(stops[i - 1], stops[i]), { color: '#000000', weight: 6, opacity: 0.35 }).addTo(g);
         L.polyline(arc(stops[i - 1], stops[i]), { color: '#4aa3ff', weight: 3.5, opacity: 1, dashArray: '1 7', lineCap: 'round' }).addTo(g);

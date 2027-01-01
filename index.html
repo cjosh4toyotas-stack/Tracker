@@ -60,7 +60,7 @@
   }
 
   { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css); }
-  try { await load('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'); await load('assets/common.js?v=59'); }
+  try { await load('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'); await load('assets/common.js?v=60'); }
   catch (e) { app.innerHTML = '<div class="msg"><h1>Couldn\'t load the map</h1><p>Refresh the page to try again.</p></div>'; return; }
   const { esc, fmtDate, progress, currentIndex, svg } = VT;
   // Collapse back-to-back check-ins at the same place into one.
