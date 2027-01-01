@@ -47,6 +47,7 @@
   // Delivered: the tracker is closed. Only the thank-you shows; no map, route or tracker code is loaded.
   if (d.delivered) {
     document.title = 'Delivered | Josh Hicks';
+    try { history.replaceState(null, '', location.pathname); } catch (e) {} // hide the tracking code from the address bar
     const when = new Date(String(d.delivered).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
     app.innerHTML = `<div style="max-width:620px;margin:56px auto;padding:40px 32px;text-align:center;background:#111114;border:1px solid #1f6b43;border-radius:22px;box-shadow:0 0 40px rgba(24,160,88,.18)">
       <div style="width:64px;height:64px;margin:0 auto 18px;border-radius:50%;background:#18a058;display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px 4px rgba(24,160,88,.6)"><svg viewBox="0 0 24 24" width="34" height="34" fill="#fff"><path d="M9.5 16.6 4.9 12l-1.8 1.8 6.4 6.4L21 8.7l-1.8-1.8z"/></svg></div>

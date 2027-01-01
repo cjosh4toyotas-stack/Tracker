@@ -594,7 +594,7 @@ function renderList() {
   $('list').querySelectorAll('.delv').forEach((b) => b.onclick = () => deleteVehicle(b.dataset.k));
 }
 function render() {
-  if (cur) { $('deliveredBtn').textContent = cur.delivered ? 'Reopen tracker' : 'Delivered'; $('deliveredNote').style.display = cur.delivered ? '' : 'none'; $('deliveredNote').textContent = cur.delivered ? `Delivered ${VT.fmtDate(cur.delivered)}. The client sees only the thank-you; the trip below is yours only.` : ''; }
+  if (cur) { $('deliveredBtn').textContent = cur.delivered ? 'Reopen tracker' : 'Delivered'; $('deliveredNote').style.display = cur.delivered ? '' : 'none'; ['link', 'copy', 'copyMsg'].forEach((id) => { const el = $(id); el.style.opacity = cur.delivered ? '.35' : ''; el.style.pointerEvents = cur.delivered ? 'none' : ''; }); $('link').style.textDecoration = cur.delivered ? 'line-through' : ''; $('deliveredNote').textContent = cur.delivered ? `Delivered ${VT.fmtDate(cur.delivered)}. The client sees only the thank-you; the trip below is yours only.` : ''; }
   const st = cur.stops, o = hasOrigin() ? st[0] : null;
   $('hubSet').innerHTML = cur.hub ? `<div class="set"><div><b>${esc(cur.hub.name)}</b><small>${esc(cur.hub.place)}${cur.hub.miles ? ' · ' + cur.hub.miles.toLocaleString() + ' rail mi planned' : ''}</small></div><button class="btn sm" id="chgHub">Change</button></div>` : '';
   $('hubForm').style.display = cur.hub ? 'none' : '';
