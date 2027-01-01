@@ -8,7 +8,6 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="assets/style.css?v=38">
 </head>
 <body>
@@ -19,10 +18,11 @@
 
 <main id="app" class="wrap"><div class="msg">Loading your vehicle&hellip;</div></main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="assets/common.js?v=57"></script>
 <script>
 (async function () {
+  const API = 'https://mcgrath-tracker.jahloverules.workers.dev';
+  const load = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  const e$ = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const app = document.getElementById('app');
   const code = (new URLSearchParams(location.search).get('v') || '').trim().toUpperCase();
   if (!/^[A-Z0-9-]{3,20}$/.test(code)) {
@@ -34,7 +34,8 @@
   let d;
   try {
     let r = null;
-    try { r = await fetch(`${VT.API}/v/${code}`, { cache: 'no-store' }); } catch (e) {}
+    try { r = await fetch(`${API}/v/${code}`, { cache: 'no-store' }); } catch (e) {}
+    if (r && r.status === 404) { try { const j = await r.clone().json(); if (j.error) r = null; } catch (e) {} }
     if (!r || !r.ok) r = await fetch(`vehicles/${code}.json?t=${Date.now()}`, { cache: 'no-store' }); // not on the server yet or server unreachable: last GitHub copy
     if (!r.ok) throw 0;
     d = await r.json();
@@ -43,6 +44,24 @@
     return;
   }
 
+  // Delivered: the tracker is closed. Only the thank-you shows; no map, route or tracker code is loaded.
+  if (d.delivered) {
+    document.title = 'Delivered | Josh Hicks';
+    const when = new Date(String(d.delivered).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    app.innerHTML = `<div style="max-width:620px;margin:56px auto;padding:40px 32px;text-align:center;background:#111114;border:1px solid #1f6b43;border-radius:22px;box-shadow:0 0 40px rgba(24,160,88,.18)">
+      <div style="width:64px;height:64px;margin:0 auto 18px;border-radius:50%;background:#18a058;display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px 4px rgba(24,160,88,.6)"><svg viewBox="0 0 24 24" width="34" height="34" fill="#fff"><path d="M9.5 16.6 4.9 12l-1.8 1.8 6.4 6.4L21 8.7l-1.8-1.8z"/></svg></div>
+      <div style="font:800 13px var(--font);letter-spacing:.14em;text-transform:uppercase;color:#2fd27a">Delivered</div>
+      <h1 style="margin:12px 0 8px;font-size:30px;line-height:1.2">Congratulations on your new ${e$(d.vehicle || 'Toyota')}${d.names ? ', ' + e$(d.names) : ''}!</h1>
+      <p style="color:#c9c9d1;font-size:17px;margin:14px 0 26px">Thank you for your business.</p>
+      <div style="font-weight:700;font-size:18px">Josh Hicks</div>
+      <div style="color:#9a9aa3;font-size:13px;margin-top:22px">Delivered ${e$(when)}</div>
+    </div>`;
+    return;
+  }
+
+  { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css); }
+  try { await load('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'); await load('assets/common.js?v=58'); }
+  catch (e) { app.innerHTML = '<div class="msg"><h1>Couldn\'t load the map</h1><p>Refresh the page to try again.</p></div>'; return; }
   const { esc, fmtDate, progress, currentIndex, svg } = VT;
   // Collapse back-to-back check-ins at the same place into one.
   const stops = [];
