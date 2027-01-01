@@ -359,7 +359,7 @@ window.VT = (function () {
       L.polyline(h.path, { color: '#000000', weight: 7, opacity: 0.45 }).addTo(g);
       L.polyline(h.path, { color: '#ffffff', weight: 4, opacity: 1, dashArray: '10 8' }).addTo(g);
       L.polyline(arc(h, dest), { color: '#000000', weight: 6, opacity: 0.35 }).addTo(g);
-      L.polyline(arc(h, dest), { color: '#ffffff', weight: 3.5, opacity: 1, dashArray: '1 7', lineCap: 'round' }).addTo(g);
+      L.polyline(arc(h, dest), { color: '#4aa3ff', weight: 3.5, opacity: 1, dashArray: '1 7', lineCap: 'round' }).addTo(g);
       L.marker([h.lat, h.lng], {
         icon: L.divIcon({ html: `<div class="vt-pin vt-next" style="width:34px;height:34px;padding:0;margin:0;background:#fff;border:2px solid #55555f;border-radius:50%;display:flex;align-items:center;justify-content:center"><img src="assets/icons/logistics-hub.svg" alt="" width="24" height="24" style="width:24px;height:24px;display:block"></div>`, className: '', iconSize: [34, 34], iconAnchor: [17, 17] })
       }).bindTooltip('Logistics Hub', { permanent: true, direction: 'bottom', offset: [0, 16], className: 'vt-tip' })
@@ -391,15 +391,16 @@ window.VT = (function () {
       const done = i <= cur;
       const truck = stops[i].mode === 'truck';
       if (done) {
-        L.polyline(pts, { color: '#EB0A1E', weight: 9, opacity: 0.25 }).addTo(g);
-        L.polyline(pts, { color: '#ff2a3d', weight: 4, opacity: 1 }).addTo(g);
+        // Truck legs are blue; rail and everything else red.
+        L.polyline(pts, { color: truck ? '#1d6fd6' : '#EB0A1E', weight: 9, opacity: 0.25 }).addTo(g);
+        L.polyline(pts, { color: truck ? '#4aa3ff' : '#ff2a3d', weight: 4, opacity: 1 }).addTo(g);
       } else if (stops[i - 1].unknown && i === stops.length - 1) {
         // On the truck with no position given: dotted road line from where it left to McGrath.
         L.polyline(arc(stops[i - 1], stops[i]), { color: '#000000', weight: 6, opacity: 0.35 }).addTo(g);
-        L.polyline(arc(stops[i - 1], stops[i]), { color: '#ffffff', weight: 3.5, opacity: 1, dashArray: '1 7', lineCap: 'round' }).addTo(g);
+        L.polyline(arc(stops[i - 1], stops[i]), { color: '#4aa3ff', weight: 3.5, opacity: 1, dashArray: '1 7', lineCap: 'round' }).addTo(g);
       } else if (stops[i].path && stops[i].path.length > 1) {
         // Only draw legs ahead when they follow real track; no straight guess lines.
-        L.polyline(pts, { color: '#ffffff', weight: 3, opacity: 0.85, dashArray: truck ? '2 8' : '10 10' }).addTo(g);
+        L.polyline(pts, { color: truck ? '#4aa3ff' : '#ffffff', weight: 3, opacity: 0.85, dashArray: truck ? '2 8' : '10 10' }).addTo(g);
       }
     }
     stops.forEach((s, i) => {
@@ -414,7 +415,7 @@ window.VT = (function () {
         ? `<div class="vt-pin vt-origin" style="width:34px;height:34px;padding:0;margin:0;background:#fff;border:2px solid #EB0A1E;border-radius:50%;display:flex;align-items:center;justify-content:center"><img src="assets/icons/${hubIcon}.svg" alt="" width="24" height="24" style="width:24px;height:24px;display:block">${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`
         : i === 0
         ? `<div class="vt-pin vt-origin" style="width:40px;height:40px;padding:0;background:#EB0A1E;border:2px solid #fff;border-radius:50%;overflow:hidden"><img src="assets/toyota-logo.png" alt="Toyota" width="36" height="36" style="width:36px;height:36px;display:block">${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`
-        : `<div class="vt-pin vt-${state}${last ? ' vt-dest' : ''}"${state === 'done' && !last ? ' style="background:#EB0A1E;border-color:#fff;color:#fff;width:28px;height:28px;margin:3px"' : ''}>${svg(kind)}${state === 'here' ? '<span class="vt-pulse"></span>' : ''}</div>`;
+        : `<div class="vt-pin vt-${state}${last ? ' vt-dest' : ''}"${state === 'done' && !last ? ` style="background:${s.mode === 'truck' ? '#1d6fd6' : '#EB0A1E'};border-color:#fff;color:#fff;width:28px;height:28px;margin:3px"` : state === 'here' && s.mode === 'truck' ? ' style="background:#1d6fd6;border-color:#fff;color:#fff"' : ''}>${svg(kind)}${state === 'here' ? `<span class="vt-pulse"${s.mode === 'truck' ? ' style="border-color:#4aa3ff"' : ''}></span>` : ''}</div>`;
       const atSea = state === 'here' && i > 0 && !last && stageOf(stops, i) === 'vessel';
       if (atSea) {
         const from = s.from ? { ...s.from, lng: wrapLng(s.from.lng) } : stops[i - 1];
@@ -439,7 +440,7 @@ window.VT = (function () {
       const moving = state === 'here' && !last && i > 0 && stageOf(stops, i) === 'rail';
       const oname = originName(s);
       const tip = i === 0 ? (state === 'here' ? oname + ' · Now' : oname) : state === 'here' ? (last ? 'Arrived' : moving ? 'Last sighted' : s.unknown ? 'On the truck' : 'Now') : last ? 'McGrath Toyota' : '';
-      if (tip && opts.labels !== false) m.bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip' + (state === 'here' ? (last ? ' vt-tip-arrived' : ' vt-tip-here') : '') });
+      if (tip && opts.labels !== false) m.bindTooltip(tip, { permanent: true, direction: 'top', offset: [0, -18], className: 'vt-tip' + (state === 'here' ? (last ? ' vt-tip-arrived' : s.mode === 'truck' ? ' vt-tip-truck' : ' vt-tip-here') : '') });
       if (opts.onClick) m.on('click', () => opts.onClick(i));
     });
     return g;

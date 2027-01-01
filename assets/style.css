@@ -33,7 +33,10 @@ html:has(#app .mapbox){overflow-x:hidden}
 .legend span{display:inline-flex;align-items:center;gap:7px}
 .legend i{display:inline-block;width:26px;height:0;border-top:3px solid #ff2a3d}
 .legend i.d{border-top:3px dashed #fff}
-.legend i.t{border-top:3px dotted #fff}
+.legend i.t{border-top:3px dotted #4aa3ff}
+.vt-tip-truck{background:#1d6fd6;border-color:#1d6fd6}
+.step.truck.done .dot,.step.truck.here .dot{background:#1d6fd6;color:#fff}
+.step.truck.here .dot{box-shadow:0 0 0 5px rgba(29,111,214,.3)}
 .timeline{margin:26px 0 40px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:8px 20px}
 .timeline h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
 .step{display:grid;grid-template-columns:34px 1fr auto;gap:14px;align-items:start;padding:14px 0;position:relative;cursor:pointer}

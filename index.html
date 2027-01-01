@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/toyota-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=38">
+<link rel="stylesheet" href="assets/style.css?v=39">
 </head>
 <body>
 <header class="top" style="position:sticky;top:0;z-index:1100">
@@ -60,7 +60,7 @@
   }
 
   { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css); }
-  try { await load('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'); await load('assets/common.js?v=58'); }
+  try { await load('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'); await load('assets/common.js?v=59'); }
   catch (e) { app.innerHTML = '<div class="msg"><h1>Couldn\'t load the map</h1><p>Refresh the page to try again.</p></div>'; return; }
   const { esc, fmtDate, progress, currentIndex, svg } = VT;
   // Collapse back-to-back check-ins at the same place into one.
@@ -138,7 +138,7 @@
       <h2>Trip updates</h2>
       ${stops.map((s, i) => {
         const row = `
-        <div class="step ${i < cur ? 'done' : i === cur ? 'here' : 'next'}" data-i="${i}">
+        <div class="step ${i < cur ? 'done' : i === cur ? 'here' : 'next'}${s.mode === 'truck' && i !== last ? ' truck' : ''}" data-i="${i}">
           <div class="dot">${i === 0 ? '<img src="assets/toyota-logo.png" alt="" style="width:100%;height:100%;border-radius:50%">' : svg(i === last ? 'dealer' : i < cur ? 'check' : VT.stageOf(stops, i) === 'vessel' ? 'ship' : (['pdx', 'pdxproc'].includes(VT.stageOf(stops, i)) ? 'port' : (s.mode || 'rail')))}</div>
           <div>
             <b>${esc(i === 0 && (!s.stage || s.stage === 'origin') ? VT.originName(s) : (s.label || s.name))}${i === cur ? '<span class="tag">Latest</span>' : ''}</b>
